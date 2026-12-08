@@ -182,6 +182,7 @@ function act(f){hist();pend=false;f();refresh();panel()}
 function doUndo(){if(!undo.length)return toast('Nothing to undo');pause();redo.push(JSON.stringify(S));S=JSON.parse(undo.pop());if(!cur())sel=null;applyVol();refresh();panel()}
 function doRedo(){if(!redo.length)return toast('Nothing to redo');pause();undo.push(JSON.stringify(S));S=JSON.parse(redo.pop());if(!cur())sel=null;applyVol();refresh();panel()}
 function updHist(){$('#bu').disabled=!undo.length;$('#br').disabled=!redo.length}
+const isLocked=c=>!c||c.locked!==false;
 const cur=()=>{if(!sel)return;if(sel.t==='v')return S.clips.find(c=>c.id===sel.id);if(sel.t==='i')return S.imgs.find(c=>c.id===sel.id);return S.mus[+sel.t[1]].find(c=>c.id===sel.id)};
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 /* ---------- loading files ---------- */
@@ -216,7 +217,7 @@ async function addV(fs){let at=-1,first=null;for(const f of fs){try{const m=awai
   const pos=Math.min(at,S.clips.length);if(!first)first=c.id;act(()=>{S.clips.splice(pos,0,c);sel={t:'v',id:c.id}});at=pos+1;if(pos<S.clips.length-1)toast('Inserted as Clip '+(pos+1))}
   catch(e){toast('Could not load '+f.name)}}
  if(first){const r=L.find(o=>o.c.id===first);if(r)seek(r.st)}}
-async function addA(k,fs){for(const f of fs){try{const m=await load(f,'a',k);const i={id:id(),m:m.id,st:Math.round(T*10)/10,in:0,len:m.dur};act(()=>{S.mus[k].push(i);sel={t:'m'+k,id:i.id}})}catch(e){toast('Could not load '+f.name)}}}
+async function addA(k,fs){for(const f of fs){try{const m=await load(f,'a',k);const i={id:id(),m:m.id,st:Math.round(T*10)/10,in:0,len:m.dur,locked:true};act(()=>{S.mus[k].push(i);sel={t:'m'+k,id:i.id}})}catch(e){toast('Could not load '+f.name)}}}
 async function addI(fs){for(const f of fs){try{const m=await load(f,'img');const vl=lay(),i={id:id(),m:m.id,st:vl>0?0:Math.round(T*10)/10,len:vl>0?vl:3,x:.5,y:.5,w:Math.max(.05,Math.min(.4,.4*cv.height*m.w/(cv.width*m.h)))};act(()=>{S.imgs.push(i);sel={t:'i',id:i.id}})}catch(e){toast('Could not load '+f.name)}}}
 /* ---------- drawing + playback ---------- */
 function vgeo(c,m){const W=cv.width,H=cv.height,cr=c.cr||(c.cr={mode:'fit',z:1,x:.5,y:.5});
@@ -283,7 +284,7 @@ inner.addEventListener('pointerdown',e=>{const c=e.target.closest('.clip');
  if(c){
   sel={t:c.dataset.t,id:c.dataset.id};
   const r=c.getBoundingClientRect(),resize=sel.t==='i'&&e.clientX>=r.right-12;
-  const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':'move'};
+  const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':((sel.t==='m0'||sel.t==='m1')&&isLocked(item)?'locked':'move')};
   c.setPointerCapture(e.pointerId);marks();panel();return
  }
  if(e.target.closest('#ruler')){rd={x:e.clientX,s:sc.scrollLeft,moved:false};inner.setPointerCapture(e.pointerId)}});
@@ -292,6 +293,7 @@ inner.addEventListener('pointermove',e=>{
  if(drag){
   const dx=e.clientX-drag.x;if(Math.abs(dx)>4)drag.moved=true;
   if(drag.moved){
+   if(drag.mode==='locked')return;
    if(drag.mode==='resize'){
     const c=cur(),m=c&&media[c.m],max=m&&isFinite(m.dur)?Math.max(.5,m.dur-(c.in||0)):1e6;
     if(c)c.len=cl(drag.len+dx/PPS,.5,max);
@@ -299,7 +301,7 @@ inner.addEventListener('pointermove',e=>{
    }else drag.c.style.transform=`translateX(${dx}px)`;
   }
  }});
-function endDrag(e){if(rd){const r=rd;rd=null;if(!r.moved)seek(xT(e.clientX))}if(!drag)return;const d=drag;drag=null;if(!d.moved){d.c.style.transform='';return}
+function endDrag(e){if(rd){const r=rd;rd=null;if(!r.moved)seek(xT(e.clientX))}if(!drag)return;const d=drag;drag=null;if(!d.moved){d.c.style.transform='';return}if(d.mode==='locked'){d.c.style.transform='';return}
   const dt=(e.clientX-d.x)/PPS;
  if(d.mode==='resize'){d.c.style.transform='';act(()=>{cur().len=Math.max(.5,d.len+dt)});return}
  act(()=>{if(sel.t==='v'){const r=L.find(r=>r.c.id===sel.id),ctr=r.st+r.d/2+dt;let n=0;L.forEach(o=>{if(o!==r&&o.st+o.d/2<ctr)n++});
@@ -320,10 +322,11 @@ function volUI(b){['All clips','Music 1','Music 2'].forEach((n,k)=>rng(n,0,200,1
  l.querySelector('input').onchange=e=>act(()=>{S.free=!e.target.checked});b.append(l)}
 const xf=v=>v.toFixed(2)+'x';
 let tool=null,shTool=null;
-const TOOLS={n:['mus0','mus1','stk','master'],v:['split','speed','crop','vol','rep','del'],m:['split','trim','master','del'],i:['split','img','del']};
+const TOOLS={n:['mus0','mus1','stk','master'],v:['split','speed','crop','vol','rep','del'],m:['lock','split','trim','master','del'],i:['split','img','del']};
 const TN={mus0:'Music 1',mus1:'Music 2',stk:'Sticker',master:'Volume',split:'Split',speed:'Speed',crop:'Canvas',vol:'Volume',rep:'Replace',del:'Delete',trim:'Trim',img:'Edit'};
-const TI={mus0:ICON.mus,mus1:ICON.mus,stk:ICON.stk,master:ICON.vol,split:ICON.split,speed:ICON.speed,crop:ICON.crop,vol:ICON.vol,rep:ICON.rep,del:ICON.del,trim:ICON.tune,img:ICON.tune};
+const TI={mus0:ICON.mus,mus1:ICON.mus,stk:ICON.stk,master:ICON.vol,lock:ICON.tune,split:ICON.split,speed:ICON.speed,crop:ICON.crop,vol:ICON.vol,rep:ICON.rep,del:ICON.del,trim:ICON.tune,img:ICON.tune};
 function runTool(k){const c=cur();
+ if(k==='lock'){act(()=>{c.locked=!isLocked(c)});toast(isLocked(c)?'Clip locked':'Clip unlocked');return}
  if(k==='split')return doSplit();
  if(k==='del')return doDelete();
  if(k==='mus0')return $('#f0').click();
@@ -338,7 +341,7 @@ function panel(){
  if(tool&&!(tool==='master'||TOOLS[kind].includes(tool)))tool=null;
  $('#sheet').hidden=!tool;$('#tools').hidden=!!tool;
  if(!tool){const bx=$('#tools');bx.innerHTML='';
-  TOOLS[kind].forEach(k=>{const b=el('button','tb',svg(TI[k])+'<span>'+TN[k]+'</span>');b.onclick=()=>runTool(k);bx.append(b)});return}
+  TOOLS[kind].forEach(k=>{const label=k==='lock'?(isLocked(cur())?'Unlock':'Lock'):TN[k];const b=el('button','tb',svg(TI[k])+'<span>'+label+'</span>');b.onclick=()=>runTool(k);bx.append(b)});return}
  const b=$('#shb');let st=b.scrollTop;if(shTool!==tool){st=0;shTool=tool}
  b.innerHTML='';$('#sht').textContent=TN[tool];
  if(tool==='speed')vSpeed(c,b);else if(tool==='crop')cropUI(c,b);else if(tool==='vol')vVol(c,b);
@@ -378,7 +381,7 @@ function cropUI(c,b){
  const ab=el('button','b','Apply this crop to all clips');ab.style.cssText='width:100%;margin:6px 0';ab.onclick=()=>act(()=>{S.clips.forEach(o=>{o.cr=JSON.parse(JSON.stringify(cr))})});b.append(ab);
  b.append(el('p','mu','Project is 16:9. Fill crops the clip to fill the frame; zoom, then drag the video in the preview (or use the sliders) to choose what stays in view.'));}
 function apanel(c,b){const m=media[c.m];
- rng('Starts at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);
+ const startControl=rng('Starts at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);if(isLocked(c))startControl.disabled=true;
   rng('Cut from start',0,Math.max(.1,m.dur-.2),.1,c.in,v=>v.toFixed(1)+'s',v=>{c.in=v;c.len=Math.min(c.len,m.dur-v)},b);
  rng('Length',.2,m.dur,.1,c.len,v=>v.toFixed(1)+'s',v=>c.len=Math.min(v,m.dur-c.in),b)}
 function ipanel(c,b){
