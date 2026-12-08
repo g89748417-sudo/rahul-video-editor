@@ -327,11 +327,16 @@ function volUI(b){
   const index=track-1;
   const toggle=el('label','lk','<input type="checkbox"'+(musicSliderVisible[index]?' checked':'')+'> <span>Show Music Slider</span>');
   const sliderBox=el('div');
-  sliderBox.style.display=musicSliderVisible[index]?'':'none';
-  rng('Music '+track,0,200,1,S.vol[track],v=>v+'%',v=>{S.vol[track]=v;applyVol()},sliderBox);
+  const renderMusicSlider=()=>{
+   sliderBox.innerHTML='';
+   if(musicSliderVisible[index]){
+    rng('Music '+track,0,200,1,S.vol[track],v=>v+'%',v=>{S.vol[track]=v;applyVol()},sliderBox);
+   }
+  };
+  renderMusicSlider();
   toggle.querySelector('input').onchange=e=>{
    musicSliderVisible[index]=!!e.target.checked;
-   sliderBox.style.display=musicSliderVisible[index]?'':'none';
+   renderMusicSlider();
   };
   b.append(toggle,sliderBox);
   return;
