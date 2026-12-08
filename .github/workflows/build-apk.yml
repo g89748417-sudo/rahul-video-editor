@@ -11,19 +11,24 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Set up Node.js
-            - name: Set up Java 21
+
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - name: Install dependencies
         run: npm install
+
       - name: Generate Android project
         run: npx cap add android
+
       - name: Install GallerySaver native plugin
         run: |
           mkdir -p android/app/src/main/java/com/rahul/videoeditor
@@ -35,16 +40,19 @@ jobs:
           s = p.read_text()
           permission = '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
           if permission not in s:
-              s = s.replace('<application', permission + '\\n    <application', 1)
+              s = s.replace('<application', permission + '\n    <application', 1)
           p.write_text(s)
           PYCODE
+
       - name: Sync Capacitor
         run: npx cap sync android
+
       - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
