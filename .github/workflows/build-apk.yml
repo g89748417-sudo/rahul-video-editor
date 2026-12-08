@@ -55,15 +55,22 @@ jobs:
           set -e
           mkdir -p /tmp/rahul-app-icons
           unzip -o Rahul-Raj-App-Icon-Resources.zip -d /tmp/rahul-app-icons
+
           MDPI_ICON=$(find /tmp/rahul-app-icons -type f -path '*/mipmap-mdpi/ic_launcher.png' -print -quit)
           test -n "$MDPI_ICON"
           ICON_ROOT=$(dirname "$(dirname "$MDPI_ICON")")
+
+          # Remove adaptive icon XML so Android uses the supplied PNG icons
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             SRC="$ICON_ROOT/mipmap-$density"
             DEST="android/app/src/main/res/mipmap-$density"
             test -f "$SRC/ic_launcher.png"
             mkdir -p "$DEST"
             cp "$SRC/ic_launcher.png" "$DEST/ic_launcher.png"
+
             if [ -f "$SRC/ic_launcher_round.png" ]; then
               cp "$SRC/ic_launcher_round.png" "$DEST/ic_launcher_round.png"
             else
