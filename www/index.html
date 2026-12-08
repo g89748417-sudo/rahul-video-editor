@@ -83,7 +83,7 @@ button{font:inherit;color:inherit}
 body.fs #stage{position:fixed;left:0;top:0;width:100vw;height:100dvh;z-index:20;min-height:0;background:#000}
 body.fs.rot #stage{width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
 body.fs #toast{display:none}
-body.fs #fsc{display:flex;position:absolute;left:0;right:0;bottom:0;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c);color:#fff;transition:opacity .25s}
+ body.fs #fsc{display:flex;position:absolute;left:0;right:0;bottom:0;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c);color:#fff;transition:opacity .25s}
 body.fs #fsc.hide{opacity:0;pointer-events:none}
 #fsc button{background:none;border:0;color:#fff;font-size:22px;min-width:40px;height:40px;cursor:pointer;padding:0}
 #fsc input{flex:1;accent-color:#fff;height:28px;min-width:0}
@@ -168,7 +168,7 @@ function applyVol(){if(ac){vG.gain.value=1;mG[0].gain.value=S.vol[1]/100;mG[1].g
 function spd(c,u){const p=c.sp;if(p.mode==='c')return p.c;if(u<=p.a)return p.s0;if(u>=p.b)return p.s1;
  const m=(p.a+p.b)/2;return u<m?p.s0+(p.t-p.s0)*sm((u-p.a)/(m-p.a)):p.t+(p.s1-p.t)*sm((u-m)/(p.b-m))}
 function tab(c){const k=c.in+'|'+c.out+'|'+JSON.stringify(c.sp);let t=memo.get(k);
- if(!t){const N=240,d=(c.out-c.in)/N;t=new Float64Array(N+1);for(let i=0;i<N;i++)t[i+1]=t[i]+d/spd(c,c.in+(i+.5)*d);if(memo.size>500)memo.clear();memo.set(k,t)}return t}
+  if(!t){const N=240,d=(c.out-c.in)/N;t=new Float64Array(N+1);for(let i=0;i<N;i++)t[i+1]=t[i]+d/spd(c,c.in+(i+.5)*d);if(memo.size>500)memo.clear();memo.set(k,t)}return t}
 const dur=c=>{const t=tab(c);return t[t.length-1]};
 function srcAt(c,t){const a=tab(c),N=a.length-1;if(t<=0)return c.in;if(t>=a[N])return c.out;let lo=0,hi=N;
  while(hi-lo>1){const m=(lo+hi)>>1;a[m]<=t?lo=m:hi=m}return c.in+(lo+(t-a[lo])/(a[hi]-a[lo]||1))*(c.out-c.in)/N}
@@ -253,7 +253,7 @@ function waiting(dt){const r=L.find(r=>T>=r.st&&T<r.st+r.d);if(!r){stall=0;retur
  return true}
 function play(){if(playing)return pause();initAudio();ac.resume();const[ra,rb]=R();if(T>=rb-.05||T<ra-.05)T=ra;playing=true;last=performance.now();stall=0;setPP(1);try{sync()}catch(x){}requestAnimationFrame(tick)}
 function pause(){playing=false;setPP(0);sync()}
-function tick(n){try{tick0(n)}catch(e){console.error(e);if(playing)requestAnimationFrame(tick)}}
+ function tick(n){try{tick0(n)}catch(e){console.error(e);if(playing)requestAnimationFrame(tick)}}
 function tick0(n){if(!playing)return;const dt=Math.min(.25,(n-last)/1000);last=n;
  if(waiting(dt)){draw();requestAnimationFrame(tick);return}
  T+=dt;
@@ -284,7 +284,7 @@ inner.addEventListener('pointerdown',e=>{const c=e.target.closest('.clip');
   sel={t:c.dataset.t,id:c.dataset.id};
   const r=c.getBoundingClientRect(),resize=sel.t==='i'&&e.clientX>=r.right-12;
   const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':'move'};
-  inner.setPointerCapture(e.pointerId);marks();panel();return
+  c.setPointerCapture(e.pointerId);marks();panel();return
  }
  if(e.target.closest('#ruler')){rd={x:e.clientX,s:sc.scrollLeft,moved:false};inner.setPointerCapture(e.pointerId)}});
 inner.addEventListener('pointermove',e=>{
@@ -320,11 +320,12 @@ function volUI(b){['All clips','Music 1','Music 2'].forEach((n,k)=>rng(n,0,200,1
  l.querySelector('input').onchange=e=>act(()=>{S.free=!e.target.checked});b.append(l)}
 const xf=v=>v.toFixed(2)+'x';
 let tool=null,shTool=null;
-const TOOLS={n:['mus0','mus1','stk','master'],v:['split','speed','crop','vol','rep','del'],m:['split','trim','master','del'],i:['split','img','del']};
-const TN={mus0:'Music 1',mus1:'Music 2',stk:'Sticker',master:'Volume',split:'Split',speed:'Speed',crop:'Canvas',vol:'Volume',rep:'Replace',del:'Delete',trim:'Trim',img:'Edit'};
-const TI={mus0:ICON.mus,mus1:ICON.mus,stk:ICON.stk,master:ICON.vol,split:ICON.split,speed:ICON.speed,crop:ICON.crop,vol:ICON.vol,rep:ICON.rep,del:ICON.del,trim:ICON.tune,img:ICON.tune};
+const TOOLS={n:['mus0','mus1','stk','master'],v:['split','split10','speed','crop','vol','rep','del'],m:['split','split10','trim','master','del'],i:['split','split10','img','del']};
+const TN={mus0:'Music 1',mus1:'Music 2',stk:'Sticker',master:'Volume',split:'Split',split10:'Split ×10',speed:'Speed',crop:'Canvas',vol:'Volume',rep:'Replace',del:'Delete',trim:'Trim',img:'Edit'};
+const TI={split10:ICON.split,mus0:ICON.mus,mus1:ICON.mus,stk:ICON.stk,master:ICON.vol,split:ICON.split,speed:ICON.speed,crop:ICON.crop,vol:ICON.vol,rep:ICON.rep,del:ICON.del,trim:ICON.tune,img:ICON.tune};
 function runTool(k){const c=cur();
  if(k==='split')return doSplit();
+ if(k==='split10')return doSplitN(10);
  if(k==='del')return doDelete();
  if(k==='mus0')return $('#f0').click();
  if(k==='mus1')return $('#f1').click();
@@ -337,7 +338,7 @@ function panel(){
  const kind=!sel?'n':sel.t==='v'?'v':sel.t==='i'?'i':'m',c=cur();
  if(tool&&!(tool==='master'||TOOLS[kind].includes(tool)))tool=null;
  $('#sheet').hidden=!tool;$('#tools').hidden=!!tool;
- if(!tool){const bx=$('#tools');bx.innerHTML='';
+  if(!tool){const bx=$('#tools');bx.innerHTML='';
   TOOLS[kind].forEach(k=>{const b=el('button','tb',svg(TI[k])+'<span>'+TN[k]+'</span>');b.onclick=()=>runTool(k);bx.append(b)});return}
  const b=$('#shb');let st=b.scrollTop;if(shTool!==tool){st=0;shTool=tool}
  b.innerHTML='';$('#sht').textContent=TN[tool];
@@ -422,7 +423,7 @@ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.
  if(!idrag)return;const p=cpos(e),i=idrag.i;
  if(!idrag.moved){if(Math.hypot(p.x-idrag.sx,p.y-idrag.sy)<4)return;idrag.moved=true;begin()}
  if(idrag.mode==='move'){i.x=cl(idrag.x+(p.x-idrag.sx)/cv.width,0,1);i.y=cl(idrag.y+(p.y-idrag.sy)/cv.height,0,1)}
- else i.w=cl(2*(p.x-i.x*cv.width)/cv.width,.05,1);
+  else i.w=cl(2*(p.x-i.x*cv.width)/cv.width,.05,1);
  draw()});
 const pUp=e=>{pts.delete(e.pointerId);
  if(pinch&&pts.size<2){pinch=null;pend=false;refresh();panel()}
@@ -464,6 +465,24 @@ const doSplit=()=>{
   });
  }
 };
+const doSplitN=N=>{
+ if(!sel)return toast('Select a clip to split');
+ const c=cur();if(!c)return toast('Select a clip to split');
+ if(sel.t==='v'){
+  const r=L.find(r=>r.c.id===sel.id);if(!r)return;
+  if(r.d/N<.1)return toast('Clip is too short to split into '+N+' parts');
+  act(()=>{const a=r.c,in0=a.in,out0=a.out,d=r.d,parts=[];
+   for(let k=0;k<N;k++){const lo=k?srcAt(a,d*k/N):in0,hi=k<N-1?srcAt(a,d*(k+1)/N):out0,b=JSON.parse(JSON.stringify(a));b.id=id();b.in=lo;b.out=hi;parts.push(b)}
+   S.clips.splice(S.clips.indexOf(a),1,...parts);sel={t:'v',id:parts[0].id}});
+  toast('Split into '+N+' equal parts');
+ }else{
+  const w=c.len/N;if(w<.1)return toast('Clip is too short to split into '+N+' parts');
+  act(()=>{const st0=c.st,in0=c.in,len0=c.len,parts=[];
+   for(let k=0;k<N;k++){const b={...c,id:k?id():c.id,st:st0+w*k,len:w};if(sel.t!=='i')b.in=in0+w*k;parts.push(b)}
+   const arr=sel.t==='i'?S.imgs:S.mus[+sel.t[1]],i=arr.indexOf(c);arr.splice(i,1,...parts)});
+  toast('Split into '+N+' equal parts');
+ }
+};
 const doDelete=()=>{if(!sel)return toast('Tap a clip first');
  act(()=>{const k=sel.t,f=x=>x.id!==sel.id;if(k==='v')S.clips=S.clips.filter(f);else if(k==='i')S.imgs=S.imgs.filter(f);else S.mus[+k[1]]=S.mus[+k[1]].filter(f);sel=null})};
 /* ---------- export (real-time recording of the same playback) ---------- */
@@ -489,7 +508,7 @@ function fixWebm(buf,dur){const u=new Uint8Array(buf),n=u.length;
  while(q<n-12){const i=id(q),il=vl(q),sl2=vl(q+il),sz=rv(q+il,0);
   if(i===0x1549A966){const ds=q+il+sl2;let c=ds,de=ds+sz,dpos=-1;
    while(c<de){const ci=id(c),cl2=vl(c),cs=vl(c+cl2),cz=rv(c+cl2,0);if(ci===0x2AD7B1){ts=0;for(let k=0;k<cz;k++)ts=ts*256+u[c+cl2+cs+k]}if(ci===0x4489)dpos=c+cl2+cs;c+=cl2+cs+cz}
-   const val=dur*1e9/ts,d8=new Uint8Array(8);new DataView(d8.buffer).setFloat64(0,val);
+    const val=dur*1e9/ts,d8=new Uint8Array(8);new DataView(d8.buffer).setFloat64(0,val);
    if(dpos>=0){u.set(d8,dpos);return buf}
    const add=new Uint8Array([0x44,0x89,0x88,...d8]),L=sl2,nsz=sz+add.length;
    if(nsz>=Math.pow(2,7*L)-1)return buf;
@@ -574,7 +593,7 @@ async function exportVideo(){
   {mimeType:mime,videoBitsPerSecond:cl(Math.round(cv.width*cv.height*30*.12),4e6,16e6)})}catch(e){return toast('Export failed: '+e.message)}
  chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
  rec.onstop=async()=>{if(cancelled){$('#exp').hidden=true;keepAwake(false);return}
-  $('#et').textContent='Finishing file…';
+   $('#et').textContent='Finishing file…';
   const ext=rec.mimeType.includes('mp4')?'mp4':'webm',a=$('#dl'),secs=Math.max(TOT,(tEnd-tRec)/1000);
   const raw=new Blob(chunks,{type:rec.mimeType});let blob=null;if(ext==='mp4'){try{blob=await remuxMp4(raw)}catch(x){console.warn('remux failed',x)}}
   if(!blob)blob=await fixDur(raw,secs,ext==='mp4');const doSave=async()=>{keepAwake(true);gsAbort=false;saving=true;a.hidden=true;$('#ec').textContent='Cancel';$('#pg').value=0;$('#et').textContent='Saving to gallery…';$('#en').textContent='Do not close the app.';
@@ -659,7 +678,7 @@ function exportInterrupted(){if(!exporting)return;cancelled=true;finishExport();
 /* ======================================================================
    PROJECT DRAFTS  (IndexedDB inside the app WebView -> survives closing the app)
    - every change is auto-saved ~1 s later into the current project
-   - media files are stored once in their own store; a draft only keeps the timeline + file ids
+    - media files are stored once in their own store; a draft only keeps the timeline + file ids
    - on start the last project is reopened automatically, playhead and zoom included
    ====================================================================== */
 const DRAFT_DB='rahul-video-editor-drafts',DRAFT_STORE='projects',ASSET_STORE='assets',LAST_KEY='rahul-video-editor-last-project';
@@ -744,7 +763,7 @@ async function openDraft(k,boot){
   dirty=false;clearTimeout(draftTimer);dot('ok');
   toast(miss?'Draft opened. '+miss+' missing file(s) were skipped.':'Draft opened: '+d.name);
  }catch(e){console.error(e);toast('Could not open draft: '+(e&&e.message||e))}
- finally{restoring=false;bz.hidden=true}}
+  finally{restoring=false;bz.hidden=true}}
 
 async function newProject(skipFlush){
  try{
