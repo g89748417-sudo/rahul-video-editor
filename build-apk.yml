@@ -1,37 +1,48 @@
-name: Build Rahul Video editor APK
+name: Build Rahul Video Editor APK
+
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
-permissions:
-  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Set up Node
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
       - name: Install dependencies
         run: npm install
-      - name: Create Android project
+      - name: Generate Android project
         run: npx cap add android
-      - name: Sync Capacitor plugins
+      - name: Install GallerySaver native plugin
+        run: |
+          mkdir -p android/app/src/main/java/com/rahul/videoeditor
+          cp GallerySaverPlugin.java android/app/src/main/java/com/rahul/videoeditor/GallerySaverPlugin.java
+          cp MainActivity.java android/app/src/main/java/com/rahul/videoeditor/MainActivity.java
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          permission = '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
+          if permission not in s:
+              s = s.replace('<application', permission + '\\n    <application', 1)
+          p.write_text(s)
+          PYCODE
+      - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Rahul-Video-editor-debug-apk
+          name: Rahul-Video-Editor-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
