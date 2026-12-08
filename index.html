@@ -34,6 +34,7 @@ button{font:inherit;color:inherit}
 .tb svg{width:28px;height:28px;fill:#fff}
 .tb span{font:700 11px Georgia,serif;color:#b5b5b5;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap}
 .tb:active svg{fill:var(--ac)}
+.tb.lkon svg{fill:var(--ac)}.tb.lkon span{color:var(--ac)}
 /* bottom sheet */
 #sheet{flex:none;background:var(--p);border-radius:16px 16px 0 0;max-height:34vh;display:flex;flex-direction:column}
 #shh{display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 16px;height:44px;font:700 14px Georgia,serif;text-transform:uppercase;letter-spacing:.4px;flex:none}
@@ -42,9 +43,6 @@ button{font:inherit;color:inherit}
 .b.on{background:var(--ac);color:#fff}
 .rg{display:grid;grid-template-columns:96px 1fr 58px;align-items:center;gap:8px;margin:4px 0;font-size:13px}
 .rg input{width:100%;height:28px;accent-color:var(--ac)}
-.rg.lkd{grid-template-columns:96px 1fr 58px 34px}
-.rg input:disabled{opacity:.4}
-.vlk{width:34px;height:34px;font-size:0}.vlk svg{width:20px;height:20px}.vlk.on{color:var(--ac)}
 .rg span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .lk{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font-size:13px;cursor:pointer}.lk input{width:22px;height:22px;accent-color:var(--ac)}
 .mu{color:var(--mu);font-size:13px;margin:6px 0}
@@ -91,8 +89,8 @@ body.fs #fsc.hide{opacity:0;pointer-events:none}
 #fsc button{background:none;border:0;color:#fff;font-size:22px;min-width:40px;height:40px;cursor:pointer;padding:0}
 #fsc input{flex:1;accent-color:#fff;height:28px;min-width:0}
 #ftm{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#ddd}
-  #draftList button{background:#333;border:1px solid #555;border-radius:10px;padding:12px;text-align:left;color:white}#draftList .draftRow{display:flex;gap:7px}#draftList .draftRow button:first-child{flex:1}#draftList .draftRow .del{background:#572b35}
-#drafts{background:none;border:0;font:700 13px Georgia,serif;letter-spacing:.4px;padding:10px 8px;cursor:pointer;color:#fff;flex:none}
+ #draftList button{background:#333;border:1px solid #555;border-radius:10px;padding:12px;text-align:left;color:white}#draftList .draftRow{display:flex;gap:7px}#draftList .draftRow button:first-child{flex:1}#draftList .draftRow .del{background:#572b35}
+  #drafts{background:none;border:0;font:700 13px Georgia,serif;letter-spacing:.4px;padding:10px 8px;cursor:pointer;color:#fff;flex:none}
 #dst{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:#22c55e;vertical-align:middle}
 #dst.off{background:#666}#dst.busy{background:#f59e0b}#dst.err{background:#ef4444}
 #draftList small{display:block;color:#aaa;font-size:11px;margin-top:3px;font-weight:400}
@@ -140,8 +138,10 @@ rep:'M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8A5.87
 mus:'M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z',
 stk:'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-11c.83 0 1.5.67 1.5 1.5S16.33 12 15.5 12 14 11.33 14 10.5 14.67 9 15.5 9zm-7 0c.83 0 1.5.67 1.5 1.5S9.33 12 8.5 12 7 11.33 7 10.5 7.67 9 8.5 9zM12 17.5c-2.33 0-4.31-1.46-5.11-3.5h10.22c-.8 2.04-2.78 3.5-5.11 3.5z',
 tune:'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z',
-lock:'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z',unlock:'M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h2c0-1.66 1.34-3 3-3s3 1.34 3 3v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z',play:'M8 5v14l11-7z',pause:'M6 19h4V5H6v14zm8-14v14h4V5h-4z'};
- const svg=(d,s)=>`<svg viewBox="0 0 24 24" width="${s||28}" height="${s||28}" fill="currentColor"><path d="${d}"/></svg>`;
+lock:'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z',
+unlock:'M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z',
+  play:'M8 5v14l11-7z',pause:'M6 19h4V5H6v14zm8-14v14h4V5h-4z'};
+const svg=(d,s)=>`<svg viewBox="0 0 24 24" width="${s||28}" height="${s||28}" fill="currentColor"><path d="${d}"/></svg>`;
 function setPP(on){$('#pp').innerHTML=svg(on?ICON.pause:ICON.play,36);$('#fpp').textContent=on?'⏸':'▶'}
  const $=s=>document.querySelector(s),cl=(x,a,b)=>Math.min(b,Math.max(a,x)),sm=k=>k*k*(3-2*k);
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
@@ -159,6 +159,7 @@ function batchUI(){const n=S.clips.length,nb=Math.ceil(n/BS),bt=$('#bt'),sl=$('#
  sl.value=batch}
 $('#bsel').onchange=e=>{pause();batch=+e.target.value;refresh();seek(R()[0])};
 const id=()=>'i'+uid++;
+const isLocked=i=>!!i&&i.locked!==false;/* music clips are LOCKED unless locked===false (covers old saves with no property) */
 const mid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);/* globally unique media id (safe across sessions / drafts) */
 const reg=m=>draftAssets.set(m.id,{id:m.id,name:m.name,kind:m.kind,trk:m.trk??0,type:m.file.type||'',blob:m.file});
 /* ---------- audio graph ---------- */
@@ -215,8 +216,8 @@ function load(f,kind,trk,fixedId){return new Promise((ok,no)=>{initAudio();const
   try{const src=ac.createMediaElementSource(e);src.connect(mG[trk]);m.node=src}catch(x){return no(x)}media[m.id]=m;reg(m);ok(m)}})}
 async function addV(fs){let at=-1,first=null;for(const f of fs){try{const m=await load(f,'v');
  if(!S.clips.length){const big=Math.max(m.w,m.h)>=1920;cv.width=big?1920:1280;cv.height=big?1080:720}
- const c={id:id(),m:m.id,in:0,out:m.dur,vol:S.vol[0],sp:{mode:'c',c:1,s0:1,t:1,s1:1,a:0,b:0,n:''}};lay();if(at<0)at=L.filter(o=>o.st+o.d/2<T).length;/* insert at the playhead's nearest cut point, like editing apps */
-   const pos=Math.min(at,S.clips.length);if(!first)first=c.id;act(()=>{S.clips.splice(pos,0,c);sel={t:'v',id:c.id}});at=pos+1;if(pos<S.clips.length-1)toast('Inserted as Clip '+(pos+1))}
+   const c={id:id(),m:m.id,in:0,out:m.dur,vol:S.vol[0],sp:{mode:'c',c:1,s0:1,t:1,s1:1,a:0,b:0,n:''}};lay();if(at<0)at=L.filter(o=>o.st+o.d/2<T).length;/* insert at the playhead's nearest cut point, like editing apps */
+  const pos=Math.min(at,S.clips.length);if(!first)first=c.id;act(()=>{S.clips.splice(pos,0,c);sel={t:'v',id:c.id}});at=pos+1;if(pos<S.clips.length-1)toast('Inserted as Clip '+(pos+1))}
   catch(e){toast('Could not load '+f.name)}}
  if(first){const r=L.find(o=>o.c.id===first);if(r)seek(r.st)}}
 async function addA(k,fs){for(const f of fs){try{const m=await load(f,'a',k);const i={id:id(),m:m.id,st:Math.round(T*10)/10,in:0,len:m.dur,locked:true};act(()=>{S.mus[k].push(i);sel={t:'m'+k,id:i.id}})}catch(e){toast('Could not load '+f.name)}}}
@@ -278,7 +279,7 @@ function renderTL(){pad=Math.round(sc.clientWidth/2);const w=TOT*PPS;inner.style
  let v='';L.forEach((r,n)=>{const p=r.c.sp,m=media[r.c.m];let x='';
   if(p.mode==='r')x=`<i class="rp" style="left:${tOf(r.c,p.a)*PPS}px;width:${(tOf(r.c,p.b)-tOf(r.c,p.a))*PPS}px"></i>`;
   v+=blk('v',r.c.id,r.st,r.d,'Clip '+(n+1)+' · '+(p.mode==='c'?p.c.toFixed(2)+'x':'ramp')+(r.c.vol==null||r.c.vol===100?'':' · 🔊'+r.c.vol+'%'),x,' b'+(Math.floor(n/BS)%5)+(batch&&Math.floor(n/BS)+1!==batch?' dim':''))});
- const mus=k=>S.mus[k].map(i=>blk('m'+k,i.id,i.st,i.len,media[i.m].name)).join('');
+ const mus=k=>S.mus[k].map(i=>blk('m'+k,i.id,i.st,i.len,(isLocked(i)?'🔒 ':'')+media[i.m].name)).join('');
  $('#rows').innerHTML=`<div class="row">${v}</div><div class="row">${mus(0)}</div><div class="row">${mus(1)}</div><div class="row">${S.imgs.map(i=>blk('i',i.id,i.st,i.len,media[i.m].name)).join('')}</div>`}
 function marks(){document.querySelectorAll('.clip').forEach(e=>e.classList.toggle('sel',!!sel&&e.dataset.id===sel.id))}
 let drag=null,rd=null;const xT=x=>(x-inner.getBoundingClientRect().left-pad)/PPS;
@@ -286,7 +287,7 @@ inner.addEventListener('pointerdown',e=>{const c=e.target.closest('.clip');
  if(c){
   sel={t:c.dataset.t,id:c.dataset.id};
   const r=c.getBoundingClientRect(),resize=sel.t==='i'&&e.clientX>=r.right-12;
-  const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':'move',locked:(sel.t==='m0'||sel.t==='m1')&&!!item&&item.locked!==false,warned:false};
+  const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':'move',lock:!resize&&/^m\d/.test(sel.t)&&isLocked(item)};
   c.setPointerCapture(e.pointerId);marks();panel();return
  }
  if(e.target.closest('#ruler')){rd={x:e.clientX,s:sc.scrollLeft,moved:false};inner.setPointerCapture(e.pointerId)}});
@@ -295,15 +296,16 @@ inner.addEventListener('pointermove',e=>{
  if(drag){
   const dx=e.clientX-drag.x;if(Math.abs(dx)>4)drag.moved=true;
   if(drag.moved){
-   if(drag.locked){if(!drag.warned){drag.warned=true;toast('Unlock music to move it')}return}
    if(drag.mode==='resize'){
-    const c=cur(),m=c&&media[c.m],max=m&&isFinite(m.dur)?Math.max(.5,m.dur-(c.in||0)):1e6;
-     if(c)c.len=cl(drag.len+dx/PPS,.5,max);
+      const c=cur(),m=c&&media[c.m],max=m&&isFinite(m.dur)?Math.max(.5,m.dur-(c.in||0)):1e6;
+    if(c)c.len=cl(drag.len+dx/PPS,.5,max);
     drag.c.style.width=Math.max(6,c.len*PPS)+'px';
-   }else drag.c.style.transform=`translateX(${dx}px)`;
+   }else if(drag.lock){if(!drag.warned){drag.warned=true;toast('Unlock music to move it')}}
+   else drag.c.style.transform=`translateX(${dx}px)`;
   }
  }});
-function endDrag(e){if(rd){const r=rd;rd=null;if(!r.moved)seek(xT(e.clientX))}if(!drag)return;const d=drag;drag=null;if(!d.moved||d.locked){d.c.style.transform='';return}
+function endDrag(e){if(rd){const r=rd;rd=null;if(!r.moved)seek(xT(e.clientX))}if(!drag)return;const d=drag;drag=null;if(!d.moved){d.c.style.transform='';return}
+  if(d.lock){d.c.style.transform='';return}/* locked music: never move */
   const dt=(e.clientX-d.x)/PPS;
  if(d.mode==='resize'){d.c.style.transform='';act(()=>{cur().len=Math.max(.5,d.len+dt)});return}
  act(()=>{if(sel.t==='v'){const r=L.find(r=>r.c.id===sel.id),ctr=r.st+r.d/2+dt;let n=0;L.forEach(o=>{if(o!==r&&o.st+o.d/2<ctr)n++});
@@ -319,21 +321,18 @@ window.addEventListener('resize',()=>refresh());
 function rng(lbl,min,max,step,val,fmt,set,box){const d=el('label','rg'),o=el('span'),i=el('input');i.type='range';Object.assign(i,{min,max,step,value:val});
  const show=()=>o.textContent=fmt(+i.value);i.sync=show;d.append(el('span','',lbl),i,o);show();
  i.oninput=()=>{begin();set(+i.value);show();refreshSoon()};i.onchange=()=>{pend=false};box.append(d);return i}
-function vlock(i,k){S.vlock=S.vlock||[false,false];const d=i.parentNode,bt=el('button','ib vlk');d.classList.add('lkd');
- const on=!!S.vlock[k];i.disabled=on;bt.classList.toggle('on',on);bt.innerHTML=svg(on?ICON.lock:ICON.unlock,20);bt.title=on?'Unlock slider':'Lock slider';
- bt.onclick=()=>{act(()=>{S.vlock[k]=!S.vlock[k]});toast(S.vlock[k]?'Music '+(k+1)+' slider locked':'Music '+(k+1)+' slider unlocked')};d.append(bt)}
-function volUI(b){['All clips','Music 1','Music 2'].forEach((n,k)=>{const i=rng(n,0,200,1,S.vol[k],v=>v+'%',v=>{S.vol[k]=v;if(k===0)S.clips.forEach(c=>c.vol=v);applyVol()},b);if(k>0)vlock(i,k-1)});
+function volUI(b){['All clips','Music 1','Music 2'].forEach((n,k)=>rng(n,0,200,1,S.vol[k],v=>v+'%',v=>{S.vol[k]=v;if(k===0)S.clips.forEach(c=>c.vol=v);applyVol()},b));
  const l=el('label','lk','<input type="checkbox"'+(S.free?'':' checked')+'> <span>Keep total length = video clips (music &amp; images never extend it)</span>');
  l.querySelector('input').onchange=e=>act(()=>{S.free=!e.target.checked});b.append(l)}
 const xf=v=>v.toFixed(2)+'x';
 let tool=null,shTool=null;
-const TOOLS={n:['mus0','mus1','stk','master'],v:['split','speed','crop','vol','rep','del'],m:['split','trim','lock','master','del'],i:['split','img','del']};
-const TN={mus0:'Music 1',mus1:'Music 2',stk:'Sticker',master:'Volume',split:'Split',speed:'Speed',crop:'Canvas',vol:'Volume',rep:'Replace',del:'Delete',trim:'Trim',img:'Edit',lock:'Lock music'};
-const TI={mus0:ICON.mus,mus1:ICON.mus,stk:ICON.stk,master:ICON.vol,split:ICON.split,speed:ICON.speed,crop:ICON.crop,vol:ICON.vol,rep:ICON.rep,del:ICON.del,trim:ICON.tune,img:ICON.tune,lock:ICON.lock};
+const TOOLS={n:['mus0','mus1','stk','master'],v:['split','speed','crop','vol','rep','del'],m:['lock','split','trim','master','del'],i:['split','img','del']};
+const TN={lock:'Lock',mus0:'Music 1',mus1:'Music 2',stk:'Sticker',master:'Volume',split:'Split',speed:'Speed',crop:'Canvas',vol:'Volume',rep:'Replace',del:'Delete',trim:'Trim',img:'Edit'};
+const TI={lock:ICON.lock,mus0:ICON.mus,mus1:ICON.mus,stk:ICON.stk,master:ICON.vol,split:ICON.split,speed:ICON.speed,crop:ICON.crop,vol:ICON.vol,rep:ICON.rep,del:ICON.del,trim:ICON.tune,img:ICON.tune};
 function runTool(k){const c=cur();
+ if(k==='lock'){if(!c)return toast('Tap a music clip first');const was=isLocked(c);act(()=>{c.locked=!was});return toast(was?'Music unlocked':'Music locked')}
  if(k==='split')return doSplit();
  if(k==='del')return doDelete();
- if(k==='lock'){if(!c)return toast('Tap a clip first');return act(()=>{c.locked=c.locked===false})}
  if(k==='mus0')return $('#f0').click();
  if(k==='mus1')return $('#f1').click();
  if(k==='stk')return $('#fi').click();
@@ -346,7 +345,7 @@ function panel(){
  if(tool&&!(tool==='master'||TOOLS[kind].includes(tool)))tool=null;
  $('#sheet').hidden=!tool;$('#tools').hidden=!!tool;
  if(!tool){const bx=$('#tools');bx.innerHTML='';
-  TOOLS[kind].forEach(k=>{const lk=k==='lock'&&c&&c.locked!==false;const b=el('button','tb',svg(k==='lock'?(lk?ICON.unlock:ICON.lock):TI[k])+'<span>'+(k==='lock'?(lk?'Unlock music':'Lock music'):TN[k])+'</span>');b.onclick=()=>runTool(k);bx.append(b)});return}
+  TOOLS[kind].forEach(k=>{const lk=k==='lock',on=lk&&isLocked(c),b=el('button','tb'+(on?' lkon':''),svg(lk&&!on?ICON.unlock:TI[k])+'<span>'+(lk?(on?'Unlock':'Lock'):TN[k])+'</span>');b.onclick=()=>runTool(k);bx.append(b)});return}
  const b=$('#shb');let st=b.scrollTop;if(shTool!==tool){st=0;shTool=tool}
  b.innerHTML='';$('#sht').textContent=TN[tool];
  if(tool==='speed')vSpeed(c,b);else if(tool==='crop')cropUI(c,b);else if(tool==='vol')vVol(c,b);
@@ -379,17 +378,17 @@ function vSpeed(c,b){const p=c.sp,tabs=el('div','tabs');
  b.append(el('p','mu','Speed = 10 ÷ number (0.40x–2.00x). The orange stripes on the clip show the ramp: speed eases from start → target → end.'))}
 function cropUI(c,b){
  vgeo(c,media[c.m]);const cr=c.cr,ct=el('div','tabs');
-  [['fit','Fit (no crop)'],['fill','Fill (crop)']].forEach(([m,n])=>{const x=el('button','b'+(cr.mode===m?' on':''),n);x.onclick=()=>act(()=>{cr.mode=m});ct.append(x)});b.append(ct);
- rng('Crop zoom',100,400,1,Math.round(cr.z*100),v=>v+'%',v=>cr.z=v/100,b);
+ [['fit','Fit (no crop)'],['fill','Fill (crop)']].forEach(([m,n])=>{const x=el('button','b'+(cr.mode===m?' on':''),n);x.onclick=()=>act(()=>{cr.mode=m});ct.append(x)});b.append(ct);
+   rng('Crop zoom',100,400,1,Math.round(cr.z*100),v=>v+'%',v=>cr.z=v/100,b);
  rng('Crop left ↔ right',0,100,1,Math.round(cr.x*100),v=>v+'%',v=>cr.x=v/100,b);
  rng('Crop up ↕ down',0,100,1,Math.round(cr.y*100),v=>v+'%',v=>cr.y=v/100,b);
  const ab=el('button','b','Apply this crop to all clips');ab.style.cssText='width:100%;margin:6px 0';ab.onclick=()=>act(()=>{S.clips.forEach(o=>{o.cr=JSON.parse(JSON.stringify(cr))})});b.append(ab);
  b.append(el('p','mu','Project is 16:9. Fill crops the clip to fill the frame; zoom, then drag the video in the preview (or use the sliders) to choose what stays in view.'));}
 function apanel(c,b){const m=media[c.m];
- const q=[rng('Starts at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b),
-  rng('Cut from start',0,Math.max(.1,m.dur-.2),.1,c.in,v=>v.toFixed(1)+'s',v=>{c.in=v;c.len=Math.min(c.len,m.dur-v)},b),
- rng('Length',.2,m.dur,.1,c.len,v=>v.toFixed(1)+'s',v=>c.len=Math.min(v,m.dur-c.in),b)];
- if(c.locked!==false){q.forEach(x=>x.disabled=true);b.append(el('p','mu','🔒 Music is locked. Tap “Unlock music” to use these sliders.'))}}
+ const sa=rng('Starts at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);
+ if(isLocked(c)){sa.disabled=true;b.append(el('p','mu','🔒 Unlock music to move it'))}
+  rng('Cut from start',0,Math.max(.1,m.dur-.2),.1,c.in,v=>v.toFixed(1)+'s',v=>{c.in=v;c.len=Math.min(c.len,m.dur-v)},b);
+ rng('Length',.2,m.dur,.1,c.len,v=>v.toFixed(1)+'s',v=>c.len=Math.min(v,m.dur-c.in),b)}
 function ipanel(c,b){
  rng('Appears at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);
  rng('Stays for',.5,Math.max(30,Math.ceil(TOT)),.1,c.len,v=>v.toFixed(1)+'s',v=>c.len=v,b);
@@ -460,14 +459,14 @@ const doSplit=()=>{
   const r=L.find(r=>r.c.id===sel.id);
   if(!r||T<=r.st+.1||T>=r.st+r.d-.1)return toast('Move the playhead inside the video clip');
   const t=T-r.st;
-   act(()=>{const a=r.c,u=srcAt(a,t),b=JSON.parse(JSON.stringify(a));b.id=id();a.out=u;b.in=u;S.clips.splice(S.clips.indexOf(a)+1,0,b);sel={t:'v',id:b.id}});
+  act(()=>{const a=r.c,u=srcAt(a,t),b=JSON.parse(JSON.stringify(a));b.id=id();a.out=u;b.in=u;S.clips.splice(S.clips.indexOf(a)+1,0,b);sel={t:'v',id:b.id}});
  }else{
   const cut=T-c.st;
   if(cut<.1||cut>=c.len-.1)return toast('Move the playhead inside the selected clip');
-  act(()=>{
+    act(()=>{
    const oldLen=c.len,right={...c,id:id(),st:T,len:oldLen-cut};
    c.len=cut;
-   if(sel.t==='m0'||sel.t==='m1')right.in=c.in+cut;
+   if(sel.t==='m0'||sel.t==='m1'){right.in=c.in+cut;right.locked=c.locked=isLocked(c)}
    if(sel.t==='i')S.imgs.push(right);else S.mus[+sel.t[1]].push(right);
    sel={t:sel.t,id:right.id};
   });
@@ -549,9 +548,9 @@ async function remuxMp4(blob){
      if(rf&0x100){d=r.getUint32(q);q+=4}if(rf&0x200){s=r.getUint32(q);q+=4}if(rf&0x400){f=r.getUint32(q);q+=4}if(rf&0x800){c=ver?r.getInt32(q):r.getUint32(q);q+=4}
      if(i===0&&ff!==undefined&&!(rf&0x400))f=ff;
      tr.dur.push(d);tr.sz.push(s);tr.sync.push(!(f&0x10000));tr.cto.push(c);if(c)tr.hasCto=true;if(c<0)tr.neg=true;len+=s}
-     const ch={n:cnt,start,len,off:0};tr.chunks.push(ch);all.push(ch);next=start+len}}}
+    const ch={n:cnt,start,len,off:0};tr.chunks.push(ch);all.push(ch);next=start+len}}}
  const used=trs.filter(t=>t.sz.length);if(!used.length)throw new Error('no samples');
- const mvh=kid(moov,'mvhd').d,mv=mvh[0],mts=dvOf(mvh).getUint32(mv?20:12);let mdur=0;
+   const mvh=kid(moov,'mvhd').d,mv=mvh[0],mts=dvOf(mvh).getUint32(mv?20:12);let mdur=0;
  for(const tr of used){const D=tr.dur;for(let i=0;i<D.length;i++)if(D[i]===0){D[i]=1;for(let j=i-1;j>=0;j--)if(D[j]>1){D[j]--;break}}}
  for(const tr of used){const d=tr.dur.reduce((a,b)=>a+b,0);setD(tr.md,tr.md[0]?24:16,tr.md[0],d);const md2=Math.round(d/tr.ts*mts);mdur=Math.max(mdur,md2);setD(tr.tk,tr.tk[0]?28:20,tr.tk[0],md2)}
  setD(mvh,mv?24:16,mv,mdur);
@@ -628,8 +627,8 @@ addEventListener('unhandledrejection',e=>{console.error(e.reason);e.preventDefau
 $('#shx').onclick=()=>{tool=null;panel()};
 $('#back').onclick=()=>{if(tool){tool=null;panel()}else if(sel){sel=null;marks();panel()}else toast('Tap SAVE to export your video')};
 $('#help').onclick=()=>toast('Tap + to add video. Swipe the timeline to move the playhead. Tap a clip to see its tools.');
- /* ======================================================================
-   ANDROID / CAPACITOR BRIDGE
+/* ======================================================================
+     ANDROID / CAPACITOR BRIDGE
    - GallerySaver (custom plugin, see android/GallerySaverPlugin.java) writes the
      exported video straight into MediaStore  ->  Movies/Rahul Video Editor  (Gallery only).
    - @capacitor/app gives back-button + background/pause events.
@@ -676,7 +675,7 @@ let proj={id:null,name:'',created:0},savedAssets=new Set(),restoring=false,dirty
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const defName=()=>{const d=new Date();return 'Project '+d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
 const hasContent=()=>S.clips.length>0||S.mus.some(x=>x.length)||S.imgs.length>0;
-const blank=()=>({clips:[],mus:[[],[]],imgs:[],vol:[100,100,100],vlock:[false,false]});
+const blank=()=>({clips:[],mus:[[],[]],imgs:[],vol:[100,100,100]});
 const dotEl=$('#dst'),dot=s=>{dotEl.className=s};
 /* all database work runs one after another, so saves, deletes and clean-ups never overlap */
 const run=f=>{const p=dq.catch(()=>{}).then(f);dq=p.catch(()=>{});return p};
@@ -715,7 +714,7 @@ function flushDraft(){clearTimeout(draftTimer);draftTimer=0;
  if(!dirty||restoring)return dq.then(()=>true);
  dirty=false;
  return run(persist).then(()=>{saveFail=0;dot('ok');return true},e=>{console.error(e);dirty=true;dot('err');if(!saveFail++)toast('Draft auto-save failed: '+(e&&e.message||e));return false})}
- /* save right now (used when the app goes to the background or is closed) */
+  /* save right now (used when the app goes to the background or is closed) */
 function saveNow(){if(restoring||exporting)return dq;if(proj.id||hasContent())dirty=true;return flushDraft()}
 /* remove stored files that no draft uses any more */
 async function gcAssets(){const ps=await dbAll(DRAFT_STORE),keep=new Set();ps.forEach(p=>(p.assetIds||[]).forEach(k=>keep.add(k)));
@@ -743,7 +742,8 @@ async function openDraft(k,boot){
    catch(e){miss++;console.warn('draft file failed',aid,e)}}
   S=JSON.parse(JSON.stringify(d.state));
   const ok=x=>!!media[x.m];
-  S.clips=(S.clips||[]).filter(ok);S.mus=[0,1].map(i=>((S.mus||[])[i]||[]).filter(ok));S.imgs=(S.imgs||[]).filter(ok);S.vol=S.vol||[100,100,100];S.vlock=S.vlock||[false,false];
+  S.clips=(S.clips||[]).filter(ok);S.mus=[0,1].map(i=>((S.mus||[])[i]||[]).filter(ok));S.imgs=(S.imgs||[]).filter(ok);S.vol=S.vol||[100,100,100];
+  S.mus.forEach(a=>a.forEach(i=>{if(typeof i.locked!=='boolean')i.locked=true}));/* old saves: locked */
   cv.width=d.width||1280;cv.height=d.height||720;PPS=cl(d.PPS||40,8,200);fixUid();
   proj={id:d.id,name:d.name,created:d.created||d.updated};
   sel=null;tool=null;undo.length=0;redo.length=0;batch=0;bKey=-1;
