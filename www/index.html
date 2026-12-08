@@ -286,7 +286,7 @@ inner.addEventListener('pointerdown',e=>{const c=e.target.closest('.clip');
   const isMusic=sel.t==='m0'||sel.t==='m1';
   tool=isMusic?'master':null;
   const r=c.getBoundingClientRect(),resize=sel.t==='i'&&e.clientX>=r.right-12;
-  const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':(isMusic&&isLocked(item)?'locked':'move')};
+  const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':(isMusic?'move':(isLocked(item)?'locked':'move'))};
   c.setPointerCapture(e.pointerId);marks();panel();return
  }
  if(e.target.closest('#ruler')){rd={x:e.clientX,s:sc.scrollLeft,moved:false};inner.setPointerCapture(e.pointerId)}});
@@ -309,7 +309,7 @@ function endDrag(e){if(rd){const r=rd;rd=null;if(!r.moved)seek(xT(e.clientX))}if
  act(()=>{if(sel.t==='v'){const r=L.find(r=>r.c.id===sel.id),ctr=r.st+r.d/2+dt;let n=0;L.forEach(o=>{if(o!==r&&o.st+o.d/2<ctr)n++});
   const a=S.clips.filter(c=>c!==r.c);a.splice(n,0,r.c);S.clips=a}else cur().st=Math.max(0,Math.round((d.o+dt)*10)/10)})}
 inner.addEventListener('pointerup',endDrag);inner.addEventListener('pointercancel',e=>{rd=null;if(drag){drag.c.style.transform='';drag=null}});
-$('#rows').addEventListener('click',e=>{if(e.target.closest('.clip'))return;sel=null;marks();panel();seek(xT(e.clientX))});
+$('#rows').addEventListener('click',e=>{if(e.target.closest('.clip'))return;sel=null;tool=null;marks();panel();seek(xT(e.clientX))});
 /* swipe/scroll the timeline = move the playhead (it stays centred) */
 sc.addEventListener('scroll',()=>{if(exporting||sc.scrollLeft===lastSet)return;if(playing)pause();
  T=cl(sc.scrollLeft/PPS,0,TOT);sync();draw();head()});
@@ -331,7 +331,7 @@ function volUI(b){
 }
 const xf=v=>v.toFixed(2)+'x';
 let tool=null,shTool=null;
-const TOOLS={n:['mus0','mus1','stk','master'],v:['split','speed','crop','vol','rep','del'],m:['lock','split','trim','master','del'],i:['split','img','del']};
+const TOOLS={n:['mus0','mus1','stk','master'],v:['split','speed','crop','vol','rep','del'],m:['split','trim','master','del'],i:['split','img','del']};
 const TN={mus0:'Music 1',mus1:'Music 2',stk:'Sticker',master:'Volume',split:'Split',speed:'Speed',crop:'Canvas',vol:'Volume',rep:'Replace',del:'Delete',trim:'Trim',img:'Edit'};
 const TI={mus0:ICON.mus,mus1:ICON.mus,stk:ICON.stk,master:ICON.vol,lock:ICON.tune,split:ICON.split,speed:ICON.speed,crop:ICON.crop,vol:ICON.vol,rep:ICON.rep,del:ICON.del,trim:ICON.tune,img:ICON.tune};
 function runTool(k){const c=cur();
