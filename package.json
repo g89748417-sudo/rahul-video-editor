@@ -1,0 +1,17 @@
+{
+  "name": "rahul-video-editor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rahul Video editor Android app",
+  "scripts": {
+    "build": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor-community/media": "^8.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
