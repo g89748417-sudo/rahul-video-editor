@@ -322,12 +322,11 @@ function volUI(b){['All clips','Music 1','Music 2'].forEach((n,k)=>rng(n,0,200,1
  l.querySelector('input').onchange=e=>act(()=>{S.free=!e.target.checked});b.append(l)}
 const xf=v=>v.toFixed(2)+'x';
 let tool=null,shTool=null;
-const TOOLS={n:['mus0','mus1','stk','master'],v:['split','split10','speed','crop','vol','rep','del'],m:['split','split10','trim','master','del'],i:['split','split10','img','del']};
-const TN={mus0:'Music 1',mus1:'Music 2',stk:'Sticker',master:'Volume',split:'Split',split10:'Split ×10',speed:'Speed',crop:'Canvas',vol:'Volume',rep:'Replace',del:'Delete',trim:'Trim',img:'Edit'};
-const TI={split10:ICON.split,mus0:ICON.mus,mus1:ICON.mus,stk:ICON.stk,master:ICON.vol,split:ICON.split,speed:ICON.speed,crop:ICON.crop,vol:ICON.vol,rep:ICON.rep,del:ICON.del,trim:ICON.tune,img:ICON.tune};
+const TOOLS={n:['mus0','mus1','stk','master'],v:['split','speed','crop','vol','rep','del'],m:['split','trim','master','del'],i:['split','img','del']};
+const TN={mus0:'Music 1',mus1:'Music 2',stk:'Sticker',master:'Volume',split:'Split',speed:'Speed',crop:'Canvas',vol:'Volume',rep:'Replace',del:'Delete',trim:'Trim',img:'Edit'};
+const TI={mus0:ICON.mus,mus1:ICON.mus,stk:ICON.stk,master:ICON.vol,split:ICON.split,speed:ICON.speed,crop:ICON.crop,vol:ICON.vol,rep:ICON.rep,del:ICON.del,trim:ICON.tune,img:ICON.tune};
 function runTool(k){const c=cur();
  if(k==='split')return doSplit();
- if(k==='split10')return doSplitN(10);
  if(k==='del')return doDelete();
  if(k==='mus0')return $('#f0').click();
  if(k==='mus1')return $('#f1').click();
@@ -466,24 +465,6 @@ const doSplit=()=>{
    if(sel.t==='i')S.imgs.push(right);else S.mus[+sel.t[1]].push(right);
    sel={t:sel.t,id:right.id};
   });
- }
-};
-const doSplitN=N=>{
- if(!sel)return toast('Select a clip to split');
- const c=cur();if(!c)return toast('Select a clip to split');
- if(sel.t==='v'){
-  const r=L.find(r=>r.c.id===sel.id);if(!r)return;
-  if(r.d/N<.1)return toast('Clip is too short to split into '+N+' parts');
-  act(()=>{const a=r.c,in0=a.in,out0=a.out,d=r.d,parts=[];
-   for(let k=0;k<N;k++){const lo=k?srcAt(a,d*k/N):in0,hi=k<N-1?srcAt(a,d*(k+1)/N):out0,b=JSON.parse(JSON.stringify(a));b.id=id();b.in=lo;b.out=hi;parts.push(b)}
-   S.clips.splice(S.clips.indexOf(a),1,...parts);sel={t:'v',id:parts[0].id}});
-  toast('Split into '+N+' equal parts');
- }else{
-  const w=c.len/N;if(w<.1)return toast('Clip is too short to split into '+N+' parts');
-  act(()=>{const st0=c.st,in0=c.in,len0=c.len,parts=[];
-   for(let k=0;k<N;k++){const b={...c,id:k?id():c.id,st:st0+w*k,len:w};if(sel.t!=='i')b.in=in0+w*k;parts.push(b)}
-   const arr=sel.t==='i'?S.imgs:S.mus[+sel.t[1]],i=arr.indexOf(c);arr.splice(i,1,...parts)});
-  toast('Split into '+N+' equal parts');
  }
 };
 const doDelete=()=>{if(!sel)return toast('Tap a clip first');
