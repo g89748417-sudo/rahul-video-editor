@@ -319,15 +319,21 @@ window.addEventListener('resize',()=>refresh());
 function rng(lbl,min,max,step,val,fmt,set,box){const d=el('label','rg'),o=el('span'),i=el('input');i.type='range';Object.assign(i,{min,max,step,value:val});
  const show=()=>o.textContent=fmt(+i.value);i.sync=show;d.append(el('span','',lbl),i,o);show();
  i.oninput=()=>{begin();set(+i.value);show();refreshSoon()};i.onchange=()=>{pend=false};box.append(d);return i}
-let musicSliderVisible=false;
+let musicSliderVisible=[false,false];
 function volUI(b){
  const music=sel&&(sel.t==='m0'||sel.t==='m1');
  const track=music?Number(sel.t[1])+1:0;
  if(music){
-  const toggle=el('label','lk','<input type="checkbox"'+(musicSliderVisible?' checked':'')+'> <span>Show Music Slider</span>');
-  toggle.querySelector('input').onchange=e=>{musicSliderVisible=!!e.target.checked;panel()};
-  b.append(toggle);
-  if(musicSliderVisible)rng('Music '+track,0,200,1,S.vol[track],v=>v+'%',v=>{S.vol[track]=v;applyVol()},b);
+  const index=track-1;
+  const toggle=el('label','lk','<input type="checkbox"'+(musicSliderVisible[index]?' checked':'')+'> <span>Show Music Slider</span>');
+  const sliderBox=el('div');
+  sliderBox.style.display=musicSliderVisible[index]?'':'none';
+  rng('Music '+track,0,200,1,S.vol[track],v=>v+'%',v=>{S.vol[track]=v;applyVol()},sliderBox);
+  toggle.querySelector('input').onchange=e=>{
+   musicSliderVisible[index]=!!e.target.checked;
+   sliderBox.style.display=musicSliderVisible[index]?'':'none';
+  };
+  b.append(toggle,sliderBox);
   return;
  }
  rng('All clips',0,200,1,S.vol[0],v=>v+'%',v=>{S.vol[0]=v;S.clips.forEach(c=>c.vol=v)},b);
