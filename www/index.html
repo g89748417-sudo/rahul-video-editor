@@ -217,7 +217,7 @@ async function addV(fs){let at=-1,first=null;for(const f of fs){try{const m=awai
   const pos=Math.min(at,S.clips.length);if(!first)first=c.id;act(()=>{S.clips.splice(pos,0,c);sel={t:'v',id:c.id}});at=pos+1;if(pos<S.clips.length-1)toast('Inserted as Clip '+(pos+1))}
   catch(e){toast('Could not load '+f.name)}}
  if(first){const r=L.find(o=>o.c.id===first);if(r)seek(r.st)}}
-async function addA(k,fs){let added=false;for(const f of fs){try{const m=await load(f,'a',k);const i={id:id(),m:m.id,st:Math.round(T*10)/10,in:0,len:m.dur,locked:true};act(()=>{S.mus[k].push(i);sel={t:'m'+k,id:i.id}});added=true}catch(e){toast('Could not load '+f.name)}}if(added){tool='master';panel()}}
+async function addA(k,fs){let added=false;for(const f of fs){try{const m=await load(f,'a',k);const i={id:id(),m:m.id,st:Math.round(T*10)/10,in:0,len:m.dur,locked:false};act(()=>{S.mus[k].push(i);sel={t:'m'+k,id:i.id}});added=true}catch(e){toast('Could not load '+f.name)}}if(added){tool='master';panel()}}
 async function addI(fs){for(const f of fs){try{const m=await load(f,'img');const vl=lay(),i={id:id(),m:m.id,st:vl>0?0:Math.round(T*10)/10,len:vl>0?vl:3,x:.5,y:.5,w:Math.max(.05,Math.min(.4,.4*cv.height*m.w/(cv.width*m.h)))};act(()=>{S.imgs.push(i);sel={t:'i',id:i.id}})}catch(e){toast('Could not load '+f.name)}}}
 /* ---------- drawing + playback ---------- */
 function vgeo(c,m){const W=cv.width,H=cv.height,cr=c.cr||(c.cr={mode:'fit',z:1,x:.5,y:.5});
@@ -287,7 +287,7 @@ inner.addEventListener('pointerdown',e=>{const c=e.target.closest('.clip');
   tool=isMusic?'master':null;
   const r=c.getBoundingClientRect(),resize=sel.t==='i'&&e.clientX>=r.right-12;
   const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':(isMusic?'move':(isLocked(item)?'locked':'move'))};
-  c.setPointerCapture(e.pointerId);marks();panel();return
+  inner.setPointerCapture(e.pointerId);marks();panel();return
  }
  if(e.target.closest('#ruler')){rd={x:e.clientX,s:sc.scrollLeft,moved:false};inner.setPointerCapture(e.pointerId)}});
 inner.addEventListener('pointermove',e=>{
