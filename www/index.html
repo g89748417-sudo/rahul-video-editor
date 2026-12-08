@@ -282,6 +282,8 @@ let drag=null,rd=null;const xT=x=>(x-inner.getBoundingClientRect().left-pad)/PPS
 inner.addEventListener('pointerdown',e=>{const c=e.target.closest('.clip');
  if(c){
   sel={t:c.dataset.t,id:c.dataset.id};
+  /* Music clips keep the exact start time chosen when they were added. */
+  if(sel.t==='m0'||sel.t==='m1'){drag=null;marks();panel();return}
   const r=c.getBoundingClientRect(),resize=sel.t==='i'&&e.clientX>=r.right-12;
   const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':'move'};
   c.setPointerCapture(e.pointerId);marks();panel();return
@@ -379,8 +381,9 @@ function cropUI(c,b){
  const ab=el('button','b','Apply this crop to all clips');ab.style.cssText='width:100%;margin:6px 0';ab.onclick=()=>act(()=>{S.clips.forEach(o=>{o.cr=JSON.parse(JSON.stringify(cr))})});b.append(ab);
  b.append(el('p','mu','Project is 16:9. Fill crops the clip to fill the frame; zoom, then drag the video in the preview (or use the sliders) to choose what stays in view.'));}
 function apanel(c,b){const m=media[c.m];
- rng('Starts at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);
-  rng('Cut from start',0,Math.max(.1,m.dur-.2),.1,c.in,v=>v.toFixed(1)+'s',v=>{c.in=v;c.len=Math.min(c.len,m.dur-v)},b);
+ if(sel.t!=='m0'&&sel.t!=='m1')rng('Starts at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);
+ else b.append(el('p','mu','Music start position is fixed at the time it was added.'));
+ rng('Cut from start',0,Math.max(.1,m.dur-.2),.1,c.in,v=>v.toFixed(1)+'s',v=>{c.in=v;c.len=Math.min(c.len,m.dur-v)},b);
  rng('Length',.2,m.dur,.1,c.len,v=>v.toFixed(1)+'s',v=>c.len=Math.min(v,m.dur-c.in),b)}
 function ipanel(c,b){
  rng('Appears at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);
