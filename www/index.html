@@ -283,8 +283,10 @@ let drag=null,rd=null;const xT=x=>(x-inner.getBoundingClientRect().left-pad)/PPS
 inner.addEventListener('pointerdown',e=>{const c=e.target.closest('.clip');
  if(c){
   sel={t:c.dataset.t,id:c.dataset.id};
+  const isMusic=sel.t==='m0'||sel.t==='m1';
+  tool=isMusic?'master':null;
   const r=c.getBoundingClientRect(),resize=sel.t==='i'&&e.clientX>=r.right-12;
-  const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':((sel.t==='m0'||sel.t==='m1')&&isLocked(item)?'locked':'move')};
+  const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':(isMusic&&isLocked(item)?'locked':'move')};
   c.setPointerCapture(e.pointerId);marks();panel();return
  }
  if(e.target.closest('#ruler')){rd={x:e.clientX,s:sc.scrollLeft,moved:false};inner.setPointerCapture(e.pointerId)}});
@@ -317,7 +319,10 @@ window.addEventListener('resize',()=>refresh());
 function rng(lbl,min,max,step,val,fmt,set,box){const d=el('label','rg'),o=el('span'),i=el('input');i.type='range';Object.assign(i,{min,max,step,value:val});
  const show=()=>o.textContent=fmt(+i.value);i.sync=show;d.append(el('span','',lbl),i,o);show();
  i.oninput=()=>{begin();set(+i.value);show();refreshSoon()};i.onchange=()=>{pend=false};box.append(d);return i}
-function volUI(b){['All clips','Music 1','Music 2'].forEach((n,k)=>rng(n,0,200,1,S.vol[k],v=>v+'%',v=>{S.vol[k]=v;if(k===0)S.clips.forEach(c=>c.vol=v);applyVol()},b));
+function volUI(b){
+ const track=sel&&(sel.t==='m0'||sel.t==='m1')?Number(sel.t[1])+1:0;
+ const label=track?'Music '+track:'All clips';
+ rng(label,0,200,1,S.vol[track],v=>v+'%',v=>{S.vol[track]=v;if(!track)S.clips.forEach(c=>c.vol=v);applyVol()},b);
  const l=el('label','lk','<input type="checkbox"'+(S.free?'':' checked')+'> <span>Keep total length = video clips (music &amp; images never extend it)</span>');
  l.querySelector('input').onchange=e=>act(()=>{S.free=!e.target.checked});b.append(l)}
 const xf=v=>v.toFixed(2)+'x';
@@ -380,10 +385,11 @@ function cropUI(c,b){
  rng('Crop up ↕ down',0,100,1,Math.round(cr.y*100),v=>v+'%',v=>cr.y=v/100,b);
  const ab=el('button','b','Apply this crop to all clips');ab.style.cssText='width:100%;margin:6px 0';ab.onclick=()=>act(()=>{S.clips.forEach(o=>{o.cr=JSON.parse(JSON.stringify(cr))})});b.append(ab);
  b.append(el('p','mu','Project is 16:9. Fill crops the clip to fill the frame; zoom, then drag the video in the preview (or use the sliders) to choose what stays in view.'));}
-function apanel(c,b){const m=media[c.m];
- const startControl=rng('Starts at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);if(isLocked(c))startControl.disabled=true;
-  rng('Cut from start',0,Math.max(.1,m.dur-.2),.1,c.in,v=>v.toFixed(1)+'s',v=>{c.in=v;c.len=Math.min(c.len,m.dur-v)},b);
- rng('Length',.2,m.dur,.1,c.len,v=>v.toFixed(1)+'s',v=>c.len=Math.min(v,m.dur-c.in),b)}
+function apanel(c,b){const m=media[c.m],locked=isLocked(c);
+ const startControl=rng('Starts at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);
+ const cutControl=rng('Cut from start',0,Math.max(.1,m.dur-.2),.1,c.in,v=>v.toFixed(1)+'s',v=>{c.in=v;c.len=Math.min(c.len,m.dur-v)},b);
+ const lengthControl=rng('Length',.2,m.dur,.1,c.len,v=>v.toFixed(1)+'s',v=>c.len=Math.min(v,m.dur-c.in),b);
+ if(locked){[startControl,cutControl,lengthControl].forEach(x=>x.disabled=true);b.append(el('p','mu','This music clip is locked. Tap Unlock before changing its sliders or position.'))}}
 function ipanel(c,b){
  rng('Appears at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);
  rng('Stays for',.5,Math.max(30,Math.ceil(TOT)),.1,c.len,v=>v.toFixed(1)+'s',v=>c.len=v,b);
