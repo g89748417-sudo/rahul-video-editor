@@ -284,7 +284,7 @@ inner.addEventListener('pointerdown',e=>{const c=e.target.closest('.clip');
   sel={t:c.dataset.t,id:c.dataset.id};
   const r=c.getBoundingClientRect(),resize=sel.t==='i'&&e.clientX>=r.right-12;
   const item=cur();drag={c,x:e.clientX,moved:false,o:item&&item.st,len:item&&item.len,mode:resize?'resize':'move'};
-  c.setPointerCapture(e.pointerId);marks();panel();return
+  inner.setPointerCapture(e.pointerId);marks();panel();return
  }
  if(e.target.closest('#ruler')){rd={x:e.clientX,s:sc.scrollLeft,moved:false};inner.setPointerCapture(e.pointerId)}});
 inner.addEventListener('pointermove',e=>{
