@@ -42,10 +42,13 @@ jobs:
             SRC="$ICON_ROOT/mipmap-$density"
             DEST="android/app/src/main/res/mipmap-$density"
             test -f "$SRC/ic_launcher.png"
-            test -f "$SRC/ic_launcher_round.png"
             mkdir -p "$DEST"
             cp "$SRC/ic_launcher.png" "$DEST/ic_launcher.png"
-            cp "$SRC/ic_launcher_round.png" "$DEST/ic_launcher_round.png"
+            if [ -f "$SRC/ic_launcher_round.png" ]; then
+              cp "$SRC/ic_launcher_round.png" "$DEST/ic_launcher_round.png"
+            else
+              cp "$SRC/ic_launcher.png" "$DEST/ic_launcher_round.png"
+            fi
           done
 
       - name: Install GallerySaver native plugin
