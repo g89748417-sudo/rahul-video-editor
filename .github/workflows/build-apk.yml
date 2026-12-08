@@ -30,6 +30,26 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Configure Maven Central mirror
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+
+          mirror = "maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }"
+
+          for filename in ("android/settings.gradle", "android/build.gradle"):
+              path = Path(filename)
+              if not path.exists():
+                  continue
+              content = path.read_text()
+              if mirror not in content:
+                  content = content.replace(
+                      "mavenCentral()",
+                      mirror + "\n        mavenCentral()"
+                  )
+              path.write_text(content)
+          PYCODE
+
       - name: Install launcher icons
         run: |
           set -e
@@ -68,6 +88,9 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK
         run: |
