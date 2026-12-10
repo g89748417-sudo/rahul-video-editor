@@ -114,10 +114,10 @@ class ExporterRegressionTests(unittest.TestCase):
     def test_overlay_bitmap_size_is_downsampled(self):
         self.assertIn('> 2048) sample *= 2', SOURCE)
 
-    def test_custom_overlay_scale_matches_preview_frame_dimensions(self):
-        self.assertIn('overlayWidth * 1280f / bitmap.getWidth()', SOURCE)
-        self.assertIn('overlayHeight * 720f / bitmap.getHeight()', SOURCE)
-        self.assertIn('.setScale(overlayScaleX, overlayScaleY)', SOURCE)
+    def test_custom_overlay_scale_uses_preview_normalized_dimensions(self):
+        self.assertIn('.setScale(overlayWidth, overlayHeight)', SOURCE)
+        self.assertNotIn('overlayWidth * 1280f / bitmap.getWidth()', SOURCE)
+        self.assertNotIn('overlayHeight * 720f / bitmap.getHeight()', SOURCE)
 
     def test_gallery_failure_removes_incomplete_media_entry(self):
         self.assertIn('context.getContentResolver().delete(uri, null, null)', SOURCE)
