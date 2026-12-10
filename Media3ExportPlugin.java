@@ -337,7 +337,7 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                         }
                         String traceSummary = DebugTraceUtil.generateTraceSummary();
                         if (traceSummary != null && !traceSummary.isEmpty()) {
-                            diagnostic.append(" | trace=").append(traceSummary);
+                            // Keep the full trace in Logcat; do not send the large raw JSON trace to the UI.
                             android.util.Log.e("RahulVideoExporter", "Media3 trace: " + traceSummary);
                         }
                         job.error = diagnostic.toString();
