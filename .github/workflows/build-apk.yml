@@ -104,12 +104,12 @@ jobs:
           from pathlib import Path
           p = Path('android/app/build.gradle')
           s = p.read_text()
-          marker = "implementation 'androidx.media3:media3-transformer:1.11.1'"
+          marker = "implementation 'androidx.media3:media3-transformer:1.9.4'"
           if marker not in s:
               block = """
-              implementation 'androidx.media3:media3-transformer:1.11.1'
-              implementation 'androidx.media3:media3-effect:1.11.1'
-              implementation 'androidx.media3:media3-common:1.11.1'
+              implementation 'androidx.media3:media3-transformer:1.9.4'
+              implementation 'androidx.media3:media3-effect:1.9.4'
+              implementation 'androidx.media3:media3-common:1.9.4'
               """
               pos = s.rfind('dependencies {')
               if pos < 0:
