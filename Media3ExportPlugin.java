@@ -317,10 +317,11 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                     @Override
                     public void onCompleted(Composition completedComposition, ExportResult result) {
                         try {
+                            long completedOutputBytes = job.output == null ? 0L : job.output.length();
                             job.galleryUri = publishToGallery(getContext(), job.output).toString();
                             job.state = "completed";
                             job.progress = 100;
-                            android.util.Log.i("RahulVideoExporter", "job_completed outputBytes=" + (job.output == null ? 0L : job.output.length()) + " galleryUri=" + job.galleryUri);
+                            android.util.Log.i("RahulVideoExporter", "job_completed outputBytes=" + completedOutputBytes + " galleryUri=" + job.galleryUri);
                         } catch (Exception e) {
                             job.state = "error";
                             job.error = "Gallery save failed: " + e.getMessage();
