@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Run exporter regression checks\n        run: python3 -m unittest discover -s tests -p 'test_*.py' -v\n\n      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
