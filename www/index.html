@@ -242,7 +242,6 @@ async function startNativeTimelineExport(){
 function nativeTimelineIncompatibilityReason(){
  if(!NATIVE)return 'This is not an Android native build.';
  if(!S.clips.length)return 'Add at least one video clip.';
- if(S.imgs.length)return 'Image overlays are not yet supported by native rendering.';
  for(let i=0;i<S.clips.length;i++){
   const c=S.clips[i];
   const cr=c.cr||{mode:'fit',z:1,x:.5,y:.5};
