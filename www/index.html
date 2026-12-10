@@ -235,6 +235,69 @@ async function startNativeTimelineTest(){
   throw error;
  }
 }
+function nativeTimelineCompatible(){
+ if(!NATIVE||!S.clips.length)return false;
+ // This native milestone preserves trims and both music tracks. Until Media3
+ // supports the editor's remaining effects, never silently drop them.
+ if(S.imgs.length)return false;
+ if(S.clips.some(c=>c.vol!==100||!c.sp||c.sp.mode!=='c'||Math.abs((c.sp.c||1)-1)>0.0001))return false;
+ for(const track of S.mus){
+  const ordered=[...track].sort((a,b)=>a.st-b.st);
+  for(let i=1;i<ordered.length;i++){
+   if(ordered[i].st<ordered[i-1].st+ordered[i-1].len-0.001)return false;
+  }
+ }
+ return true;
+}
+let nativeJobId=null,nativeCancelRequested=false;
+async function runNativeTimelineSave(){
+ const api=nplug('Media3Export');
+ if(!api)throw new Error('Native Media3 exporter is unavailable in this build.');
+ pause();refresh();nativeCancelRequested=false;nativeJobId=null;
+ $('#dl').hidden=true;$('#et').textContent='Preparing original media…';
+ $('#en').textContent='Staging video and both music tracks.';
+ $('#ec').textContent='Cancel';$('#pg').value=0;$('#exp').hidden=false;
+ keepAwake(true);
+ try{
+  const started=await startNativeTimelineTest();
+  nativeJobId=started.id;
+  if(nativeCancelRequested){await cancelNativeTimelineSave();throw new Error('Export cancelled')}
+  $('#et').textContent='Rendering video…';
+  $('#en').textContent='Native export is running. You can leave the preview screen open.';
+  let status;
+  while(true){
+   if(nativeCancelRequested)throw new Error('Export cancelled');
+   status=await getNativeTimelineStatus(nativeJobId);
+   const p=Math.max(0,Math.min(100,Number(status.progress)||0));
+   $('#pg').value=p/100;
+   $('#en').textContent='Rendering video… '+p+'%';
+   if(status.state==='completed')break;
+   if(status.state==='error')throw new Error(status.error||'Native export failed');
+   if(status.state==='cancelled')throw new Error('Export cancelled');
+   await new Promise(resolve=>setTimeout(resolve,400));
+  }
+  $('#pg').value=1;$('#et').textContent='Video saved to gallery';
+  $('#en').textContent='Movies/Rahul Video Editor · MP4';
+  $('#ec').textContent='Close';toast('Export saved to Gallery');
+ }catch(error){
+  const msg=String(error&&error.message||error);
+  if(nativeCancelRequested||/cancelled/i.test(msg)){
+   $('#et').textContent='Export cancelled';$('#en').textContent='No finished video was saved.';
+  }else{
+   console.error(error);$('#et').textContent='Native export failed';$('#en').textContent=msg;
+   toast('Export failed: '+msg);
+  }
+  $('#ec').textContent='Close';
+ }finally{
+  nativeJobId=null;keepAwake(false);
+ }
+}
+async function cancelNativeTimelineSave(){
+ nativeCancelRequested=true;
+ if(nativeJobId){
+  try{await pcall(nplug('Media3Export'),'cancel',{id:nativeJobId})}catch(e){console.warn(e)}
+ }
+}
 async function getNativeTimelineStatus(id){
  const api=nplug('Media3Export');
  if(!api)throw new Error('Native Media3 exporter is unavailable');
@@ -700,6 +763,7 @@ let tRec=0,tEnd=0;
 let rec,chunks;
 async function exportVideo(){
  if(!S.clips.length)return toast('Add a video first');
+ if(nativeTimelineCompatible())return runNativeTimelineSave();
  if(!window.MediaRecorder||!cv.captureStream)return toast('This browser cannot export video. Try Chrome, Edge or Firefox.');
  initAudio();await ac.resume();pause();refresh();
  const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
@@ -725,7 +789,7 @@ async function exportVideo(){
  keepAwake(true);spk.gain.value=0;exporting=true;cancelled=false;T=0;sync();draw();tRec=performance.now();rec.start(500);setTimeout(play,500)}
 function finishExport(){tEnd=performance.now();exporting=false;if(ac)spk.gain.value=1;if(playing)pause();if(rec&&rec.state!=='inactive')rec.stop()}
 $('#save').onclick=exportVideo;
-$('#ec').onclick=()=>{if(saving){gsAbort=true;return}if(exporting){cancelled=true;finishExport()}$('#exp').hidden=true};
+$('#ec').onclick=()=>{if(nativeJobId){cancelNativeTimelineSave();return}if(saving){gsAbort=true;return}if(exporting){cancelled=true;finishExport()}$('#exp').hidden=true};
 /* ---------- fullscreen preview ---------- */
 let fs=false,seeking=false,hideT;
 function showCtl(){const c=$('#fsc');c.classList.remove('hide');clearTimeout(hideT);if(playing&&!seeking)hideT=setTimeout(()=>c.classList.add('hide'),3000)}
