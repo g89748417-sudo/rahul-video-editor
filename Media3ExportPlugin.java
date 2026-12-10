@@ -176,11 +176,22 @@ public class Media3ExportPlugin extends Plugin {
                 String path = clip.optString("path", "");
                 if (path.isEmpty()) throw new IllegalArgumentException("Clip " + (i + 1) + " has no staged source");
                 File source = new File(path).getCanonicalFile();
-                if (!source.getPath().startsWith(allowed.getPath() + File.separator) || !source.isFile() || !source.canRead() || source.length() <= 0L) {
-                    throw new IllegalArgumentException("Clip " + (i + 1) + " staged source is missing, empty, or unreadable");
+                boolean insideStaging = source.getPath().startsWith(allowed.getPath() + File.separator);
+                if (!insideStaging) {
+                    throw new IllegalArgumentException("Clip " + (i + 1) + " staged source is outside the app staging folder. Re-add the media and retry.");
+                }
+                if (!source.exists() || !source.isFile()) {
+                    throw new IllegalArgumentException("Clip " + (i + 1) + " staged file does not exist: " + source.getName());
+                }
+                if (!source.canRead()) {
+                    throw new IllegalArgumentException("Clip " + (i + 1) + " staged file is not readable: " + source.getName());
+                }
+                long stagedBytes = source.length();
+                if (stagedBytes <= 0L) {
+                    throw new IllegalArgumentException("Clip " + (i + 1) + " staged file is empty: " + source.getName());
                 }
                 try (FileInputStream probe = new FileInputStream(source)) {
-                    if (probe.read() < 0) throw new IOException("Clip " + (i + 1) + " staged source is empty");
+                    if (probe.read() < 0) throw new IOException("Clip " + (i + 1) + " staged file could not be read: " + source.getName());
                 }
 
                 long startMs = Math.max(0L, clip.optLong("startMs", 0L));
