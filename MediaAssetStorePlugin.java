@@ -41,7 +41,7 @@ public class MediaAssetStorePlugin extends Plugin {
         String safe = new File(requested == null ? "media.bin" : requested).getName()
                 .replaceAll("[^A-Za-z0-9._-]", "_");
         if (safe.isEmpty() || safe.equals(".") || safe.equals("..")) safe = "media.bin";
-        File dir = new File(getContext().getCacheDir(), "rahul-export-assets");
+        File dir = new File(getContext().getFilesDir(), "rahul-export-assets");
         if (!dir.exists() && !dir.mkdirs()) {
             call.reject("Cannot create media staging folder");
             return;
@@ -89,6 +89,9 @@ public class MediaAssetStorePlugin extends Plugin {
         try {
             session.stream.flush();
             session.stream.close();
+            if (!session.file.isFile() || session.file.length() <= 0L || !session.file.canRead()) {
+                throw new IOException("Staged media file is missing, empty, or unreadable");
+            }
             JSObject result = new JSObject();
             result.put("path", session.file.getAbsolutePath());
             result.put("uri", android.net.Uri.fromFile(session.file).toString());
