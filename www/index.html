@@ -168,6 +168,27 @@ $('#bsel').onchange=e=>{pause();batch=+e.target.value;refresh();seek(R()[0])};
 const id=()=>'i'+uid++;
 const mid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);/* globally unique media id (safe across sessions / drafts) */
 const reg=m=>draftAssets.set(m.id,{id:m.id,name:m.name,kind:m.kind,trk:m.trk??0,type:m.file.type||'',blob:m.file});
+/* ---------- native export asset staging (original media, not preview capture) ---------- */
+async function stageNativeAsset(blob,fileName){
+ const api=window.Capacitor?.Plugins?.MediaAssetStore;
+ if(!api)throw new Error('Native media staging is unavailable in this build');
+ const session=await api.begin({fileName:fileName||'media.bin'});
+ try{
+  const chunkSize=256*1024;
+  for(let offset=0;offset<blob.size;offset+=chunkSize){
+   const bytes=new Uint8Array(await blob.slice(offset,offset+chunkSize).arrayBuffer());
+   let binary='';
+   for(let i=0;i<bytes.length;i+=0x8000)
+    binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
+   await api.append({id:session.id,data:btoa(binary)});
+  }
+  return await api.finish({id:session.id});
+ }catch(error){
+  try{await api.abort({id:session.id})}catch(_){}
+  throw error;
+ }
+}
+window.RahulNativeExportAssets={stage:stageNativeAsset};
 /* ---------- audio graph ---------- */
 let ac,vG,mG,spk,master,dest;
 function initAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();spk=ac.createGain();
