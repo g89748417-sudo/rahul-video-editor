@@ -83,6 +83,7 @@ jobs:
           mkdir -p android/app/src/main/java/com/rahul/videoeditor
           cp GallerySaverPlugin.java android/app/src/main/java/com/rahul/videoeditor/GallerySaverPlugin.java
           cp MediaAssetStorePlugin.java android/app/src/main/java/com/rahul/videoeditor/MediaAssetStorePlugin.java
+          cp Media3ExportPlugin.java android/app/src/main/java/com/rahul/videoeditor/Media3ExportPlugin.java
           cp MainActivity.java android/app/src/main/java/com/rahul/videoeditor/MainActivity.java
           python3 - <<'PYCODE'
           from pathlib import Path
@@ -96,6 +97,29 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Add Android Media3 Transformer dependencies
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          marker = "implementation 'androidx.media3:media3-transformer:1.11.1'"
+          if marker not in s:
+              block = """
+              implementation 'androidx.media3:media3-transformer:1.11.1'
+              implementation 'androidx.media3:media3-effect:1.11.1'
+              implementation 'androidx.media3:media3-common:1.11.1'
+              """
+              pos = s.rfind('dependencies {')
+              if pos < 0:
+                  raise SystemExit('Could not find app dependencies block')
+              end = s.find('}', pos)
+              if end < 0:
+                  raise SystemExit('Could not find end of app dependencies block')
+              s = s[:end] + block + s[end:]
+              p.write_text(s)
+          PYCODE
 
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
