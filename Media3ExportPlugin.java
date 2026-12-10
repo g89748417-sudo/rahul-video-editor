@@ -467,10 +467,17 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                     float naturalHeight = overlayWidth / imageAspect * frameAspect;
                     overlayHeight = clamp((float) overlay.optDouble("height", naturalHeight), 0.01f, 1f);
                 }
+                // Media3 first maps the bitmap's intrinsic pixel dimensions into the
+                // background frame, then applies setScale() as a multiplier. The editor stores
+                // custom overlay dimensions as fractions of the preview frame, so convert those
+                // desired frame fractions into bitmap-relative multipliers. Without this
+                // conversion, large source images export much larger than their editor preview.
+                final float overlayScaleX = overlayWidth * 1280f / bitmap.getWidth();
+                final float overlayScaleY = overlayHeight * 720f / bitmap.getHeight();
                 final StaticOverlaySettings visibleSettings = new StaticOverlaySettings.Builder()
                     .setOverlayFrameAnchor(0f, 0f)
                     .setBackgroundFrameAnchor(anchorX, anchorY)
-                    .setScale(overlayWidth, overlayHeight)
+                    .setScale(overlayScaleX, overlayScaleY)
                     .build();
                 final StaticOverlaySettings hiddenSettings = new StaticOverlaySettings.Builder()
                     .setAlphaScale(0f).build();
