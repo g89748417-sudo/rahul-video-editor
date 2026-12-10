@@ -165,7 +165,7 @@ public class Media3ExportPlugin extends Plugin {
                 return;
             }
 
-            File allowed = new File(getContext().getCacheDir(), "rahul-export-assets").getCanonicalFile();
+            File allowed = new File(getContext().getFilesDir(), "rahul-export-assets").getCanonicalFile();
             List<EditedMediaItem> items = new ArrayList<>();
             Job job = new Job();
             // Video clips define the project endpoint; music must not extend it.
