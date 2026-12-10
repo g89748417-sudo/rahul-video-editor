@@ -107,6 +107,10 @@ public class Media3ExportPlugin extends Plugin {
             Job job = new Job();
             job.output = new File(outDir, "native_" + UUID.randomUUID() + ".mp4");
             job.transformer = new Transformer.Builder(getContext())
+                // Always transcode trimmed clips instead of relying on trim/transmux optimization.
+                .experimentalSetTrimOptimizationEnabled(false)
+                // Start the output on a video frame, avoiding audio-leading timestamps.
+                .setEnsureFileStartsOnVideoFrameEnabled(true)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .addListener(new Transformer.Listener() {
@@ -279,6 +283,10 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
             if (!outDir.exists() && !outDir.mkdirs()) throw new IllegalStateException("Cannot create export folder");
             job.output = new File(outDir, "timeline_" + UUID.randomUUID() + ".mp4");
             job.transformer = new Transformer.Builder(getContext())
+                // Always transcode trimmed clips instead of relying on trim/transmux optimization.
+                .experimentalSetTrimOptimizationEnabled(false)
+                // Start the output on a video frame, avoiding audio-leading timestamps.
+                .setEnsureFileStartsOnVideoFrameEnabled(true)
                 .setVideoMimeType(MimeTypes.VIDEO_H264)
                 .setAudioMimeType(MimeTypes.AUDIO_AAC)
                 .addListener(new Transformer.Listener() {
