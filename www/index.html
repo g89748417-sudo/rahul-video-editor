@@ -261,6 +261,7 @@ async function runNativeTimelineSave(){
  try{
   const started=await startNativeTimelineTest();
   nativeJobId=started.id;
+  if(nativeCancelRequested){await cancelNativeTimelineSave();throw new Error('Export cancelled')}
   $('#et').textContent='Rendering video…';
   $('#en').textContent='Native export is running. You can leave the preview screen open.';
   let status;
