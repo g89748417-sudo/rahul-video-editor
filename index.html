@@ -491,6 +491,15 @@ async function stageNativeAsset(assetId,store,staged){
    await pcall(P,'append',{id:sid,data});
   }
   const done=await pcall(P,'finish',{id:sid});
+  if(!done||typeof done.path!=='string'||!done.path.trim()){
+   throw new Error('Android finished copying '+safeName+' but returned no staged file path.');
+  }
+  const expectedBytes=Number(blob.size)||0;
+  const actualBytes=Number(done.size)||0;
+  if(expectedBytes<=0||actualBytes!==expectedBytes){
+   await pcall(P,'delete',{path:done.path}).catch(()=>{});
+   throw new Error('Staged media size check failed for '+safeName+': expected '+expectedBytes+' bytes, received '+actualBytes+'.');
+  }
   staged.push(done.path);
   return done.path;
  }catch(err){
