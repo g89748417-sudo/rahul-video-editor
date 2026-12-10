@@ -120,7 +120,7 @@ public class MediaAssetStorePlugin extends Plugin {
             call.reject("Missing staged file path");
             return;
         }
-        File root = new File(getContext().getCacheDir(), "rahul-export-assets");
+        File root = new File(getContext().getFilesDir(), "rahul-export-assets");
         try {
             File target = new File(path).getCanonicalFile();
             File canonicalRoot = root.getCanonicalFile();
