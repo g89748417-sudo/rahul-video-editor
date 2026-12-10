@@ -50,7 +50,7 @@ jobs:
               if mirror not in content:
                   content = content.replace(
                       "mavenCentral()",
-                      mirror + "\\n        mavenCentral()"
+                      mirror + "\n        mavenCentral()"
                   )
               path.write_text(content)
           PYCODE
@@ -102,12 +102,10 @@ jobs:
           ]
           for permission in permissions:
               if permission not in s:
-                  s = s.replace('<application', permission + '
-    <application', 1)
+                  s = s.replace('<application', permission + '\n    <application', 1)
           service = '<service android:name=".ExportForegroundService" android:exported="false" android:foregroundServiceType="dataSync" />'
           if service not in s:
-              s = s.replace('</application>', '    ' + service + '
-</application>', 1)
+              s = s.replace('</application>', '    ' + service + '\n</application>', 1)
           p.write_text(s)
           PYCODE
 
