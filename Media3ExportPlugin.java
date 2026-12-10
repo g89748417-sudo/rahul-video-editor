@@ -48,7 +48,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @CapacitorPlugin(name = "Media3Export")
 public class Media3ExportPlugin extends Plugin {
     private static final String ALBUM = "Rahul Video Editor";
-    private final Map<String, Job> jobs = new ConcurrentHashMap<>();
+    private static final Map<String, Job> jobs = new ConcurrentHashMap<>();
 
     private static final class Job {
         Transformer transformer;
@@ -102,9 +102,11 @@ public class Media3ExportPlugin extends Plugin {
                             job.galleryUri = publishToGallery(getContext(), job.output).toString();
                             job.state = "completed";
                             job.progress = 100;
+                            ExportForegroundService.stop(getContext());
                         } catch (Exception e) {
                             job.state = "error";
                             job.error = "Gallery save failed: " + e.getMessage();
+                            ExportForegroundService.stop(getContext());
                         }
                     }
 
@@ -112,18 +114,21 @@ public class Media3ExportPlugin extends Plugin {
                     public void onError(Composition composition, ExportResult result, ExportException exception) {
                         job.state = "error";
                         job.error = exception.getMessage() == null ? "Media3 export failed" : exception.getMessage();
+                        ExportForegroundService.stop(getContext());
                     }
                 })
                 .build();
 
             String id = UUID.randomUUID().toString();
             jobs.put(id, job);
+            ExportForegroundService.start(getContext());
             job.transformer.start(edited, job.output.getAbsolutePath());
             JSObject result = new JSObject();
             result.put("id", id);
             result.put("state", job.state);
             call.resolve(result);
         } catch (Exception e) {
+            ExportForegroundService.stop(getContext());
             call.reject("Could not start native export: " + e.getMessage(), e);
         }
     }
@@ -266,12 +271,14 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
                         job.state = "error";
                         job.error = exception.getMessage() == null ? "Timeline export failed" : exception.getMessage();
                         cleanupInputs(job);
+                        ExportForegroundService.stop(getContext());
                     }
                 })
                 .build();
 
             String id = UUID.randomUUID().toString();
             jobs.put(id, job);
+            ExportForegroundService.start(getContext());
             job.transformer.start(composition, job.output.getAbsolutePath());
             JSObject result = new JSObject();
             result.put("id", id);
@@ -279,6 +286,7 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
             result.put("clipCount", items.size());
             call.resolve(result);
         } catch (Exception e) {
+            ExportForegroundService.stop(getContext());
             call.reject("Could not start timeline export: " + e.getMessage(), e);
         }
     }
@@ -333,6 +341,7 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
             job.transformer.cancel();
             job.state = "cancelled";
             cleanupInputs(job);
+            ExportForegroundService.stop(getContext());
             if (job.output != null) job.output.delete();
         }
         call.resolve();
