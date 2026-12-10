@@ -50,8 +50,7 @@ jobs:
               if mirror not in content:
                   content = content.replace(
                       "mavenCentral()",
-                      mirror + "
-        mavenCentral()"
+                      mirror + "\\n        mavenCentral()"
                   )
               path.write_text(content)
           PYCODE
