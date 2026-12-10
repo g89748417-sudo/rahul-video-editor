@@ -221,7 +221,7 @@ async function addV(fs){let at=-1,first=null;for(const f of fs){try{const m=awai
   catch(e){toast('Could not load '+f.name)}}
  if(first){const r=L.find(o=>o.c.id===first);if(r)seek(r.st)}}
 async function addA(k,fs){for(const f of fs){try{const m=await load(f,'a',k);const i={id:id(),m:m.id,st:Math.round(T*10)/10,in:0,len:m.dur,locked:true};act(()=>{S.mus[k].push(i);sel={t:'m'+k,id:i.id}})}catch(e){toast('Could not load '+f.name)}}}
-async function addI(fs){for(const f of fs){try{const m=await load(f,'img');const vl=lay(),i={id:id(),m:m.id,st:vl>0?0:Math.round(T*10)/10,len:vl>0?vl:3,x:.5,y:.5,w:Math.max(.05,Math.min(.4,.4*cv.height*m.w/(cv.width*m.h)))};act(()=>{S.imgs.push(i);sel={t:'i',id:i.id}})}catch(e){toast('Could not load '+f.name)}}}
+async function addI(fs){for(const f of fs){try{const m=await load(f,'img');const vl=lay(),i={id:id(),m:m.id,st:vl>0?0:Math.round(T*10)/10,len:vl>0?vl:3,x:.5,y:.5,w:Math.max(.05,Math.min(.4,.4*cv.height*m.w/(cv.width*m.h))),mode:'custom'};act(()=>{S.imgs.push(i);sel={t:'i',id:i.id}})}catch(e){toast('Could not load '+f.name)}}}
 /* ---------- drawing + playback ---------- */
 function vgeo(c,m){const W=cv.width,H=cv.height,cr=c.cr||(c.cr={mode:'fit',z:1,x:.5,y:.5});
  const s=(cr.mode==='fill'?Math.max:Math.min)(W/m.w,H/m.h)*cr.z,w=m.w*s,h=m.h*s;
@@ -232,7 +232,7 @@ function draw(){
  if(r){const s=POOL.find(x=>x.mid===r.c.m);ve=s&&s.el;if(!ve||ve.seeking||ve.readyState<2)return}
  g.fillStyle='#000';g.fillRect(0,0,cv.width,cv.height);
  if(r){const m=media[r.c.m],q=vgeo(r.c,m);try{g.drawImage(ve,q.x,q.y,q.w,q.h)}catch(e){}}
- S.imgs.forEach(i=>{if(T>=i.st&&T<i.st+i.len){const m=media[i.m],w=i.w*cv.width,h=w*m.h/m.w;try{g.drawImage(m.img,i.x*cv.width-w/2,i.y*cv.height-h/2,w,h)}catch(e){}}});if(!exporting)overlay()}
+ S.imgs.forEach(i=>{if(T>=i.st&&T<i.st+i.len){const m=media[i.m],q=geo(i);try{g.drawImage(m.img,q.X-q.w/2,q.Y-q.h/2,q.w,q.h)}catch(e){}}});if(!exporting)overlay()}
 function sync(){const r=L.find(r=>T>=r.st&&T<r.st+r.d);
  let nx=r?L[L.indexOf(r)+1]:L.find(x=>x.st>T);const keep=[];if(r)keep.push(r.c.m);
  if(playing&&nx&&nx.st-T<2&&(!r||nx.c.m!==r.c.m))keep.push(nx.c.m);
@@ -390,6 +390,7 @@ function apanel(c,b){const m=media[c.m];
   rng('Cut from start',0,Math.max(.1,m.dur-.2),.1,c.in,v=>v.toFixed(1)+'s',v=>{c.in=v;c.len=Math.min(c.len,m.dur-v)},b);
  rng('Length',.2,m.dur,.1,c.len,v=>v.toFixed(1)+'s',v=>c.len=Math.min(v,m.dur-c.in),b)}
 function ipanel(c,b){
+ const modes=el('div','tabs');[['custom','Custom'],['fit','Fit'],['fill','Fill'],['stretch','Stretch']].forEach(([v,n])=>{const z=el('button','b'+((c.mode||'custom')===v?' on':''),n);z.onclick=()=>act(()=>{c.mode=v});modes.append(z)});b.append(el('p','mu','Image display mode'));b.append(modes);
  rng('Appears at',0,Math.max(TOT+30,60),.1,c.st,v=>v.toFixed(1)+'s',v=>c.st=v,b);
  rng('Stays for',.5,Math.max(30,Math.ceil(TOT)),.1,c.len,v=>v.toFixed(1)+'s',v=>c.len=v,b);
  let ni;const sz=rng('Size',5,100,1,cl(Math.round(c.w*100),5,100),v=>v+'%',v=>{c.w=v/100;if(ni)ni.value=v},b);
@@ -406,7 +407,12 @@ function ipanel(c,b){
 const pts=new Map();let vdrag=null,idrag=null,pinch=null,wt;
 const curV=()=>{if(!sel||sel.t!=='v')return;const r=L.find(r=>r.c.id===sel.id);return r&&T>=r.st&&T<r.st+r.d?r:null};
 const vis=i=>T>=i.st&&T<i.st+i.len,selImg=()=>sel&&sel.t==='i'?S.imgs.find(x=>x.id===sel.id):null;
-const geo=i=>{const m=media[i.m],w=i.w*cv.width;return{X:i.x*cv.width,Y:i.y*cv.height,w,h:w*m.h/m.w}};
+const geo=i=>{const m=media[i.m],ar=m.w/m.h,frame=cv.width/cv.height,mode=i.mode||'custom';let w,h,X=i.x*cv.width,Y=i.y*cv.height;
+ if(mode==='fit'){if(ar>=frame){w=cv.width;h=w/ar}else{h=cv.height;w=h*ar}X=cv.width/2;Y=cv.height/2}
+ else if(mode==='fill'){if(ar>=frame){h=cv.height;w=h*ar}else{w=cv.width;h=w/ar}X=cv.width/2;Y=cv.height/2}
+ else if(mode==='stretch'){w=cv.width;h=cv.height;X=cv.width/2;Y=cv.height/2}
+ else{w=i.w*cv.width;h=w/ar}
+ return{X,Y,w,h}};
 const dscale=()=>Math.min(cv.clientWidth/cv.width,cv.clientHeight/cv.height)||1;
 function cpos(e){const r=cv.getBoundingClientRect(),s=dscale();return{x:(e.clientX-r.left-(r.width-cv.width*s)/2)/s,y:(e.clientY-r.top-(r.height-cv.height*s)/2)/s}}
 function overlay(){if(fs)return;const i=selImg();if(!i||!vis(i))return;const q=geo(i),s=dscale();
@@ -527,7 +533,7 @@ async function exportNativeTimeline(){
    $('#en').textContent='Preparing original media '+(i+1)+' of '+ids.length+'…';
    paths.set(ids[i],await stageNativeAsset(ids[i],Store,staged));
   }
-  const clips=L.map(r=>({path:paths.get(r.c.m),startMs:Math.round(r.c.in*1000),endMs:Math.round(r.c.out*1000),durationMs:Math.round(r.d*1000),volume:r.c.vol==null?100:r.c.vol,speed:r.c.sp,crop:{mode:(r.c.cr&&r.c.cr.mode)||'fit',zoom:(r.c.cr&&r.c.cr.z)||1,x:(r.c.cr&&r.c.cr.x==null)?.5:(r.c.cr&&r.c.cr.x)||.5,y:(r.c.cr&&r.c.cr.y==null)?.5:(r.c.cr&&r.c.cr.y)||.5},overlays:S.imgs.filter(i=>i.st<r.st+r.d&&i.st+i.len>r.st).map(i=>({path:paths.get(i.m),startMs:Math.max(0,Math.round((i.st-r.st)*1000)),endMs:Math.max(0,Math.round((Math.min(i.st+i.len,r.st+r.d)-r.st)*1000)),x:i.x,y:i.y,width:i.w}))}));
+  const clips=L.map(r=>({path:paths.get(r.c.m),startMs:Math.round(r.c.in*1000),endMs:Math.round(r.c.out*1000),durationMs:Math.round(r.d*1000),volume:r.c.vol==null?100:r.c.vol,speed:r.c.sp,crop:{mode:(r.c.cr&&r.c.cr.mode)||'fit',zoom:(r.c.cr&&r.c.cr.z)||1,x:(r.c.cr&&r.c.cr.x==null)?.5:(r.c.cr&&r.c.cr.x)||.5,y:(r.c.cr&&r.c.cr.y==null)?.5:(r.c.cr&&r.c.cr.y)||.5},overlays:S.imgs.filter(i=>i.st<r.st+r.d&&i.st+i.len>r.st).map(i=>({path:paths.get(i.m),startMs:Math.max(0,Math.round((i.st-r.st)*1000)),endMs:Math.max(0,Math.round((Math.min(i.st+i.len,r.st+r.d)-r.st)*1000)),x:(i.mode&&i.mode!=='custom')?.5:i.x,y:(i.mode&&i.mode!=='custom')?.5:i.y,width:i.w,mode:i.mode||'custom'}))}));
   const audioTracks=S.mus.map(track=>track.map(a=>({path:paths.get(a.m),timelineStartMs:Math.round(a.st*1000),sourceStartMs:Math.round(a.in*1000),sourceEndMs:Math.round((a.in+a.len)*1000)})));
   const result=await pcall(Export,'startTimeline',{clips,audioTracks,trackVolumes:[S.vol[1],S.vol[2]]});
   nativeJobId=result.id;started=true;
