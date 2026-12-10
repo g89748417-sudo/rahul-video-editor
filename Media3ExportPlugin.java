@@ -321,6 +321,9 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                 return target + (s1 - target) * f;
             }
             @Override public long getNextSpeedChangeTimeUs(long timeUs) {
+                if ("c".equals(mode) || b <= a || startSeconds + Math.max(0L, timeUs) / 1000000.0 >= b) {
+                    return C.TIME_UNSET;
+                }
                 return timeUs + 33333L;
             }
         };
