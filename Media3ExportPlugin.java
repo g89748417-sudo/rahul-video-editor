@@ -42,9 +42,8 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * First native Media3 proof-of-engine path. Accepts one staged source clip,
- * applies a trim, transcodes to MP4 and publishes the result to Movies/Rahul Video Editor.
- * The editor's multi-track timeline is intentionally not switched to this path yet.
+ * Native Media3 timeline exporter. Renders ordered trimmed clips and up to two
+ * independent music tracks, applies per-track gain, and publishes MP4 output to Gallery.
  */
 @CapacitorPlugin(name = "Media3Export")
 public class Media3ExportPlugin extends Plugin {
@@ -172,7 +171,11 @@ public class Media3ExportPlugin extends Plugin {
                             .setEndPositionMs(endMs)
                             .build());
                 }
-                items.add(new EditedMediaItem.Builder(itemBuilder.build()).build());
+                int clipVolumePercent = clip.optInt("volume", 100);
+                float clipGain = Math.max(0, Math.min(100, clipVolumePercent)) / 100f;
+                items.add(new EditedMediaItem.Builder(itemBuilder.build())
+                    .setEffects(audioGainEffects(clipGain))
+                    .build());
                 if (!job.inputs.contains(source)) job.inputs.add(source);
             }
 
@@ -278,6 +281,18 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
         } catch (Exception e) {
             call.reject("Could not start timeline export: " + e.getMessage(), e);
         }
+    }
+
+    private static Effects audioGainEffects(float gain) {
+        GainProcessor.GainProvider provider = new GainProcessor.GainProvider() {
+            @Override public float getGainFactorAtSamplePosition(long samplePosition, int sampleRate) {
+                return gain;
+            }
+            @Override public long isUnityUntil(long samplePosition, int sampleRate) {
+                return gain >= 0.9999f ? C.TIME_END_OF_SOURCE : C.TIME_UNSET;
+            }
+        };
+        return new Effects(Collections.singletonList(new GainProcessor(provider)), Collections.emptyList());
     }
 
     private static void cleanupInputs(Job job) {
