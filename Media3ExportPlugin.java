@@ -19,6 +19,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.C;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.audio.GainProcessor;
+import androidx.media3.common.audio.SpeedProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.transformer.EditedMediaItem;
 import androidx.media3.transformer.EditedMediaItemSequence;
@@ -168,7 +169,8 @@ public class Media3ExportPlugin extends Plugin {
 
                 long startMs = Math.max(0L, clip.optLong("startMs", 0L));
                 long endMs = clip.optLong("endMs", -1L);
-                if (endMs > startMs) videoDurationMs += endMs - startMs;
+                long outputDurationMs = Math.max(0L, clip.optLong("durationMs", endMs > startMs ? endMs - startMs : 0L));
+                if (outputDurationMs > 0L) videoDurationMs += outputDurationMs;
                 MediaItem.Builder itemBuilder = new MediaItem.Builder().setUri(Uri.fromFile(source));
                 if (endMs > startMs) {
                     itemBuilder.setClippingConfiguration(
@@ -179,9 +181,11 @@ public class Media3ExportPlugin extends Plugin {
                 }
                 int clipVolumePercent = clip.optInt("volume", 100);
                 float clipGain = Math.max(0, Math.min(100, clipVolumePercent)) / 100f;
-                items.add(new EditedMediaItem.Builder(itemBuilder.build())
-                    .setEffects(audioGainEffects(clipGain))
-                    .build());
+                EditedMediaItem.Builder editedBuilder = new EditedMediaItem.Builder(itemBuilder.build())
+                    .setEffects(audioGainEffects(clipGain));
+                JSONObject speed = clip.optJSONObject("speed");
+                if (speed != null) editedBuilder.setSpeed(createSpeedProvider(speed, startMs));
+                items.add(editedBuilder.build());
                 if (!job.inputs.contains(source)) job.inputs.add(source);
             }
 
@@ -190,26 +194,18 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
             List<EditedMediaItemSequence> sequences = new ArrayList<>();
             sequences.add(EditedMediaItemSequence.withAudioAndVideoFrom(items));
 
-            // Two independent audio-only sequences are mixed with the video sequence.
+            // Every music clip gets its own audio-only sequence. Composition mixes
+            // these sequences, so clips may overlap on either music lane without loss.
             JSONArray audioTracks = call.getData().optJSONArray("audioTracks");
             JSONArray trackVolumes = call.getData().optJSONArray("trackVolumes");
             if (audioTracks != null) {
                 for (int trackIndex = 0; trackIndex < Math.min(2, audioTracks.length()); trackIndex++) {
                     JSONArray audioClips = audioTracks.optJSONArray(trackIndex);
-                    if (audioClips == null || audioClips.length() == 0) continue;
+                    if (audioClips == null) continue;
                     int volumePercent = trackVolumes == null ? 100 : trackVolumes.optInt(trackIndex, 100);
                     final float gain = Math.max(0, Math.min(100, volumePercent)) / 100f;
-                    EditedMediaItemSequence.Builder audioSequence =
-                        new EditedMediaItemSequence.Builder(Collections.singleton(C.TRACK_TYPE_AUDIO));
-                    long cursorMs = 0L;
-                    List<JSONObject> sortedAudio = new ArrayList<>();
                     for (int audioIndex = 0; audioIndex < audioClips.length(); audioIndex++) {
-                        sortedAudio.add(audioClips.getJSONObject(audioIndex));
-                    }
-                    Collections.sort(sortedAudio, (a, b) ->
-                        Long.compare(a.optLong("timelineStartMs", 0L), b.optLong("timelineStartMs", 0L)));
-                    for (int audioIndex = 0; audioIndex < sortedAudio.size(); audioIndex++) {
-                        JSONObject audio = sortedAudio.get(audioIndex);
+                        JSONObject audio = audioClips.getJSONObject(audioIndex);
                         String audioPath = audio.optString("path", "");
                         if (audioPath.isEmpty()) throw new IllegalArgumentException("Music clip has no staged source");
                         File audioSource = new File(audioPath).getCanonicalFile();
@@ -220,16 +216,10 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                         long sourceStartMs = Math.max(0L, audio.optLong("sourceStartMs", 0L));
                         long sourceEndMs = audio.optLong("sourceEndMs", -1L);
                         if (sourceEndMs <= sourceStartMs) throw new IllegalArgumentException("Music clip has an invalid trim range");
-                        // Ignore audio after the video endpoint and clamp audio crossing it.
                         if (timelineStartMs >= videoDurationMs) continue;
                         long clippedAudioMs = Math.min(sourceEndMs - sourceStartMs, videoDurationMs - timelineStartMs);
                         if (clippedAudioMs <= 0L) continue;
                         long effectiveSourceEndMs = sourceStartMs + clippedAudioMs;
-                        if (timelineStartMs < cursorMs) {
-                            throw new IllegalArgumentException("Music clips overlap on track " + (trackIndex + 1) +
-                                ". Place overlapping music on the other music track.");
-                        }
-                        if (timelineStartMs > cursorMs) audioSequence.addGap((timelineStartMs - cursorMs) * 1000L);
                         MediaItem audioItem = new MediaItem.Builder()
                             .setUri(Uri.fromFile(audioSource))
                             .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
@@ -244,11 +234,14 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                             }
                         };
                         Effects effects = new Effects(Collections.singletonList(new GainProcessor(provider)), Collections.emptyList());
-                        audioSequence.addItem(new EditedMediaItem.Builder(audioItem).setEffects(effects).build());
-                        cursorMs = timelineStartMs + clippedAudioMs;
+                        EditedMediaItem audioEditedItem = new EditedMediaItem.Builder(audioItem).setEffects(effects).build();
+                        EditedMediaItemSequence.Builder audioSequence =
+                            new EditedMediaItemSequence.Builder(Collections.singleton(C.TRACK_TYPE_AUDIO));
+                        if (timelineStartMs > 0L) audioSequence.addGap(timelineStartMs * 1000L);
+                        audioSequence.addItem(audioEditedItem);
+                        sequences.add(audioSequence.build());
                         if (!job.inputs.contains(audioSource)) job.inputs.add(audioSource);
                     }
-                    sequences.add(audioSequence.build());
                 }
             }
             Composition composition = new Composition.Builder(sequences).build();
@@ -298,6 +291,39 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
             ExportForegroundService.stop(getContext());
             call.reject("Could not start timeline export: " + e.getMessage(), e);
         }
+    }
+
+    private static SpeedProvider createSpeedProvider(JSONObject speed, long sourceStartMs) {
+        final String mode = speed.optString("mode", "c");
+        final float constant = Math.max(0.0625f, Math.min(16f, (float) speed.optDouble("c", 1.0)));
+        final float s0 = Math.max(0.0625f, Math.min(16f, (float) speed.optDouble("s0", 1.0)));
+        final float target = Math.max(0.0625f, Math.min(16f, (float) speed.optDouble("t", 1.0)));
+        final float s1 = Math.max(0.0625f, Math.min(16f, (float) speed.optDouble("s1", 1.0)));
+        final double a = speed.optDouble("a", 0.0);
+        final double b = speed.optDouble("b", 0.0);
+        final double startSeconds = sourceStartMs / 1000.0;
+        return new SpeedProvider() {
+            private float smooth(float x) {
+                x = Math.max(0.0f, Math.min(1.0f, x));
+                return x * x * (3.0f - 2.0f * x);
+            }
+            @Override public float getSpeed(long timeUs) {
+                if ("c".equals(mode)) return constant;
+                double sourceSeconds = startSeconds + Math.max(0L, timeUs) / 1000000.0;
+                if (sourceSeconds <= a) return s0;
+                if (sourceSeconds >= b || b <= a) return s1;
+                double middle = (a + b) / 2.0;
+                if (sourceSeconds < middle) {
+                    float f = smooth((float) ((sourceSeconds - a) / (middle - a)));
+                    return s0 + (target - s0) * f;
+                }
+                float f = smooth((float) ((sourceSeconds - middle) / (b - middle)));
+                return target + (s1 - target) * f;
+            }
+            @Override public long getNextSpeedChangeTimeUs(long timeUs) {
+                return timeUs + 33333L;
+            }
+        };
     }
 
     private static Effects audioGainEffects(float gain) {
