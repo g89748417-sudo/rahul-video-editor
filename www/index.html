@@ -215,7 +215,7 @@ async function startNativeTimelineExport(){
   for(let index=0;index<S.clips.length;index++){
    const c=S.clips[index];
    const path=await stageMedia(c.m,'video clip '+(index+1));
-   clips.push({path,startMs:Math.max(0,Math.round(c.in*1000)),endMs:Math.max(0,Math.round(c.out*1000)),volume:Math.max(0,Math.min(100,Number(c.vol??100)))});
+   clips.push({path,startMs:Math.max(0,Math.round(c.in*1000)),endMs:Math.max(0,Math.round(c.out*1000)),durationMs:Math.max(1,Math.round(dur(c)*1000)),speed:c.sp||{mode:'c',c:1},volume:Math.max(0,Math.min(100,Number(c.vol??100)))});
   }
   for(let trackIndex=0;trackIndex<2;trackIndex++){
    for(let index=0;index<S.mus[trackIndex].length;index++){
@@ -241,18 +241,10 @@ function nativeTimelineIncompatibilityReason(){
  if(S.imgs.length)return 'Image overlays are not yet supported by native rendering.';
  for(let i=0;i<S.clips.length;i++){
   const c=S.clips[i];
-  if(!c.sp||c.sp.mode!=='c'||Math.abs((c.sp.c||1)-1)>0.0001)return 'Speed effects are not yet supported by native rendering (clip '+(i+1)+').';
   const cr=c.cr||{mode:'fit',z:1,x:.5,y:.5};
   if(cr.mode!=='fit'||Math.abs((cr.z??1)-1)>0.0001||
    Math.abs((cr.x??.5)-.5)>0.0001||Math.abs((cr.y??.5)-.5)>0.0001)
    return 'Crop or zoom edits are not yet supported by native rendering (clip '+(i+1)+').';
- }
- for(let trackIndex=0;trackIndex<S.mus.length;trackIndex++){
-  const ordered=[...S.mus[trackIndex]].sort((a,b)=>a.st-b.st);
-  for(let i=1;i<ordered.length;i++){
-   if(ordered[i].st<ordered[i-1].st+ordered[i-1].len-0.001)
-    return 'Overlapping music clips on music track '+(trackIndex+1)+' are not yet supported. Use the other music track for the overlapping clip.';
-  }
  }
  return null;
 }
