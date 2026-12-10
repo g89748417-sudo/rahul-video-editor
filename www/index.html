@@ -174,7 +174,7 @@ async function stageNativeAsset(blob,fileName){
  if(!api)throw new Error('Native media staging is unavailable in this build');
  const session=await pcall(api,'begin',{fileName:fileName||'media.bin'});
  try{
-  const chunkSize=256*1024;
+  const chunkSize=1<<20; // 1 MiB chunks reduce bridge calls
   for(let offset=0;offset<blob.size;offset+=chunkSize){
    const bytes=new Uint8Array(await blob.slice(offset,offset+chunkSize).arrayBuffer());
    let binary='';
@@ -215,7 +215,9 @@ async function startNativeTimelineExport(){
   for(let index=0;index<S.clips.length;index++){
    const c=S.clips[index];
    const path=await stageMedia(c.m,'video clip '+(index+1));
-   clips.push({path,startMs:Math.max(0,Math.round(c.in*1000)),endMs:Math.max(0,Math.round(c.out*1000)),durationMs:Math.max(1,Math.round(dur(c)*1000)),speed:c.sp||{mode:'c',c:1},volume:Math.max(0,Math.min(100,Number(c.vol??100)))});
+   const timeline=L.find(r=>r.c.id===c.id),cr=c.cr||{mode:'fit',z:1,x:.5,y:.5};
+    const overlays=S.imgs.filter(i=>timeline&&i.st<timeline.st+timeline.d&&i.st+i.len>timeline.st).map(i=>({path:staged.get(i.m),startMs:Math.max(0,Math.round((i.st-timeline.st)*1000)),endMs:Math.max(0,Math.round((Math.min(i.st+i.len,timeline.st+timeline.d)-timeline.st)*1000)),x:i.x,y:i.y,width:i.w}));
+    clips.push({path,startMs:Math.max(0,Math.round(c.in*1000)),endMs:Math.max(0,Math.round(c.out*1000)),durationMs:Math.max(1,Math.round((timeline?timeline.d:dur(c))*1000)),speed:c.sp||{mode:'c',c:1},volume:Math.max(0,Math.min(100,Number(c.vol??100))),crop:{mode:cr.mode||'fit',zoom:cr.z||1,x:cr.x==null?.5:cr.x,y:cr.y==null?.5:cr.y},overlays});
   }
   for(let trackIndex=0;trackIndex<2;trackIndex++){
    for(let index=0;index<S.mus[trackIndex].length;index++){
@@ -229,7 +231,8 @@ async function startNativeTimelineExport(){
     });
    }
   }
-  return await pcall(api,'startTimeline',{clips,audioTracks,trackVolumes:[S.vol[1],S.vol[2]]});
+  for(const image of S.imgs)await stageMedia(image.m,'image overlay');
+   return await pcall(api,'startTimeline',{clips,audioTracks,trackVolumes:[S.vol[1],S.vol[2]]});
  }catch(error){
   for(const path of staged.values())try{await pcall(store,'delete',{path})}catch(_){}
   throw error;
@@ -763,11 +766,7 @@ let tRec=0,tEnd=0;
 let rec,chunks;
 async function exportVideo(){
  if(!S.clips.length)return toast('Add a video first');
- if(NATIVE){
-  const reason=nativeTimelineIncompatibilityReason();
-  if(reason){toast('Native export needs an update: '+reason);return}
-  return runNativeTimelineSave();
- }
+ if(NATIVE)return runNativeTimelineSave();
  if(!window.MediaRecorder||!cv.captureStream)return toast('This browser cannot export video. Try Chrome, Edge or Firefox.');
  initAudio();await ac.resume();pause();refresh();
  const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
