@@ -89,6 +89,16 @@ public class Media3ExportPlugin extends Plugin {
                 call.reject("Source must be a staged media file");
                 return;
             }
+            if (!source.canRead() || source.length() <= 0L) {
+                call.reject("Staged source is empty or unreadable. Re-add the media and retry.");
+                return;
+            }
+            try (FileInputStream probe = new FileInputStream(source)) {
+                if (probe.read() < 0) {
+                    call.reject("Staged source could not be read. Re-add the media and retry.");
+                    return;
+                }
+            }
 
             long startMs = Math.max(0L, call.getLong("startMs", 0L));
             long endMs = call.getLong("endMs", -1L);
