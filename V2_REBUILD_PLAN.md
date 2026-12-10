@@ -56,7 +56,15 @@ For each test, verify output duration, decodability, monotonic timestamps, audio
 5. Reconnect the existing UI to the new engine without changing user-facing controls unnecessarily.
 6. Run CI, inspect APK artifact, then perform real-device export tests before promoting the branch.
 
+## Build and native-export findings
+- The Android project is generated in CI by `npx cap add android`; the native Java plugins are copied from repository-root source files.
+- The native offline Media3 Transformer implementation already exists in `Media3ExportPlugin.java`; 2.0 should stabilize/refactor it rather than assume there is no native exporter.
+- The editor UI includes both a native timeline-export bridge and a real-time MediaRecorder fallback. The fallback cannot be treated as equivalent to a deterministic offline export path.
+- CI runs Python source-level regression checks, then builds a debug APK. Those tests explicitly do not render media, so they cannot prove export playback correctness.
+- The current workflow is `.github/workflows/build-apk.yml`; it runs on manual dispatch, pushes to `main`, and PRs targeting `main`.
+
 ## Current status
 - Planning branch created from `main`.
-- Source inventory started; no app code has been changed yet.
+- UI, project-draft, native-export, and CI entry points inventoried.
+- No application code has been changed yet.
 - No APK has been built or claimed as tested.
