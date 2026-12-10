@@ -321,7 +321,18 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                     @Override
                     public void onError(Composition failedComposition, ExportResult result, ExportException exception) {
                         job.state = "error";
-                        job.error = exception.getMessage() == null ? "Timeline export failed" : exception.getMessage();
+                        StringBuilder diagnostic = new StringBuilder();
+                        diagnostic.append("Media3 export failed");
+                        diagnostic.append(" | errorCode=").append(exception.errorCode);
+                        diagnostic.append(" | errorName=").append(ExportException.getErrorCodeName(exception.errorCode));
+                        diagnostic.append(" | message=").append(exception.getMessage());
+                        Throwable cause = exception.getCause();
+                        if (cause != null) {
+                            diagnostic.append(" | cause=").append(cause.getClass().getName())
+                                .append(": ").append(cause.getMessage());
+                        }
+                        job.error = diagnostic.toString();
+                        android.util.Log.e("RahulVideoExporter", diagnostic.toString(), exception);
                         deletePartialOutput(job);
                         cleanupInputs(job);
                         ExportForegroundService.stop(getContext());
