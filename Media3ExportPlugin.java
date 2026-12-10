@@ -83,7 +83,7 @@ public class Media3ExportPlugin extends Plugin {
         }
         try {
             File source = new File(sourcePath).getCanonicalFile();
-            File allowed = new File(getContext().getCacheDir(), "rahul-export-assets").getCanonicalFile();
+            File allowed = new File(getContext().getFilesDir(), "rahul-export-assets").getCanonicalFile();
             if (!source.getPath().startsWith(allowed.getPath() + File.separator) || !source.isFile()) {
                 call.reject("Source must be a staged media file");
                 return;
@@ -175,8 +175,11 @@ public class Media3ExportPlugin extends Plugin {
                 String path = clip.optString("path", "");
                 if (path.isEmpty()) throw new IllegalArgumentException("Clip " + (i + 1) + " has no staged source");
                 File source = new File(path).getCanonicalFile();
-                if (!source.getPath().startsWith(allowed.getPath() + File.separator) || !source.isFile()) {
-                    throw new IllegalArgumentException("Clip " + (i + 1) + " source is not staged");
+                if (!source.getPath().startsWith(allowed.getPath() + File.separator) || !source.isFile() || !source.canRead() || source.length() <= 0L) {
+                    throw new IllegalArgumentException("Clip " + (i + 1) + " staged source is missing, empty, or unreadable");
+                }
+                try (FileInputStream probe = new FileInputStream(source)) {
+                    if (probe.read() < 0) throw new IOException("Clip " + (i + 1) + " staged source is empty");
                 }
 
                 long startMs = Math.max(0L, clip.optLong("startMs", 0L));
@@ -223,8 +226,8 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                         String audioPath = audio.optString("path", "");
                         if (audioPath.isEmpty()) throw new IllegalArgumentException("Music clip has no staged source");
                         File audioSource = new File(audioPath).getCanonicalFile();
-                        if (!audioSource.getPath().startsWith(allowed.getPath() + File.separator) || !audioSource.isFile()) {
-                            throw new IllegalArgumentException("Music source is not a staged media file");
+                        if (!audioSource.getPath().startsWith(allowed.getPath() + File.separator) || !audioSource.isFile() || !audioSource.canRead() || audioSource.length() <= 0L) {
+                            throw new IllegalArgumentException("Music source is missing, empty, or unreadable");
                         }
                         long timelineStartMs = Math.max(0L, audio.optLong("timelineStartMs", 0L));
                         long sourceStartMs = Math.max(0L, audio.optLong("sourceStartMs", 0L));
