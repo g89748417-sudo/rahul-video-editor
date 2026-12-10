@@ -112,6 +112,40 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Align Android build tools with Media3 API 36 requirement
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import re
+
+          root = Path("android/build.gradle")
+          if not root.exists():
+              raise SystemExit("Missing generated android/build.gradle")
+          s = root.read_text()
+          s2, count = re.subn(
+              r"(com\\.android\\.tools\\.build:gradle:)[0-9.]+",
+              r"\\g<1>8.10.1",
+              s
+          )
+          if count == 0:
+              raise SystemExit("Could not locate Android Gradle Plugin version in android/build.gradle")
+          root.write_text(s2)
+
+          variables = Path("android/variables.gradle")
+          if not variables.exists():
+              raise SystemExit("Missing generated android/variables.gradle")
+          v = variables.read_text()
+          v2, count = re.subn(
+              r"(compileSdkVersion\\s*=\\s*)35\\b",
+              r"\\g<1>36",
+              v
+          )
+          if count == 0 and not re.search(r"compileSdkVersion\\s*=\\s*36\\b", v):
+              raise SystemExit("Could not update compileSdkVersion to 36")
+          variables.write_text(v2)
+          print("Android Gradle Plugin 8.10.1 and compile SDK 36 configured")
+          PYCODE
+
       - name: Add Android Media3 Transformer dependencies
         run: |
           python3 - <<'PYCODE'
