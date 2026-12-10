@@ -195,7 +195,7 @@ async function startNativeSingleClipTest(blob,fileName,startMs=0,endMs=-1){
  try{return await pcall(api,'startSingleClip',{path:staged.path,startMs,endMs})}
  catch(error){try{await pcall(nplug('MediaAssetStore'),'delete',{path:staged.path})}catch(_){};throw error}
 }
-async function startNativeTimelineTest(){
+async function startNativeTimelineExport(){
  if(!S.clips.length)throw new Error('Add a video first');
  const api=nplug('Media3Export');
  const store=nplug('MediaAssetStore');
@@ -215,7 +215,7 @@ async function startNativeTimelineTest(){
   for(let index=0;index<S.clips.length;index++){
    const c=S.clips[index];
    const path=await stageMedia(c.m,'video clip '+(index+1));
-   clips.push({path,startMs:Math.max(0,Math.round(c.in*1000)),endMs:Math.max(0,Math.round(c.out*1000))});
+   clips.push({path,startMs:Math.max(0,Math.round(c.in*1000)),endMs:Math.max(0,Math.round(c.out*1000)),volume:Math.max(0,Math.min(100,Number(c.vol??100)))});
   }
   for(let trackIndex=0;trackIndex<2;trackIndex++){
    for(let index=0;index<S.mus[trackIndex].length;index++){
@@ -237,10 +237,15 @@ async function startNativeTimelineTest(){
 }
 function nativeTimelineCompatible(){
  if(!NATIVE||!S.clips.length)return false;
- // This native milestone preserves trims and both music tracks. Until Media3
- // supports the editor's remaining effects, never silently drop them.
+ // Only send edits the native renderer can reproduce exactly. Image overlays,
+ // crop/zoom, and speed effects remain on the legacy renderer for now.
  if(S.imgs.length)return false;
- if(S.clips.some(c=>c.vol!==100||!c.sp||c.sp.mode!=='c'||Math.abs((c.sp.c||1)-1)>0.0001))return false;
+ if(S.clips.some(c=>{
+  if(!c.sp||c.sp.mode!=='c'||Math.abs((c.sp.c||1)-1)>0.0001)return true;
+  const cr=c.cr||{mode:'fit',z:1,x:.5,y:.5};
+  return cr.mode!=='fit'||Math.abs((cr.z??1)-1)>0.0001||
+   Math.abs((cr.x??.5)-.5)>0.0001||Math.abs((cr.y??.5)-.5)>0.0001;
+ }))return false;
  for(const track of S.mus){
   const ordered=[...track].sort((a,b)=>a.st-b.st);
   for(let i=1;i<ordered.length;i++){
@@ -259,11 +264,11 @@ async function runNativeTimelineSave(){
  $('#ec').textContent='Cancel';$('#pg').value=0;$('#exp').hidden=false;
  keepAwake(true);
  try{
-  const started=await startNativeTimelineTest();
+  const started=await startNativeTimelineExport();
   nativeJobId=started.id;
   if(nativeCancelRequested){await cancelNativeTimelineSave();throw new Error('Export cancelled')}
   $('#et').textContent='Rendering video…';
-  $('#en').textContent='Native export is running. You can leave the preview screen open.';
+  $('#en').textContent='Native export continues in the background. You can switch apps; return to see progress.';
   let status;
   while(true){
    if(nativeCancelRequested)throw new Error('Export cancelled');
@@ -303,7 +308,7 @@ async function getNativeTimelineStatus(id){
  if(!api)throw new Error('Native Media3 exporter is unavailable');
  return pcall(api,'status',{id});
 }
-window.RahulNativeExportAssets={stage:stageNativeAsset,startSingleClipTest:startNativeSingleClipTest,startTimelineTest:startNativeTimelineTest,timelineStatus:getNativeTimelineStatus};
+window.RahulNativeExportAssets={stage:stageNativeAsset,startSingleClipTest:startNativeSingleClipTest,startTimelineExport:startNativeTimelineExport,timelineStatus:getNativeTimelineStatus};
 /* ---------- audio graph ---------- */
 let ac,vG,mG,spk,master,dest;
 function initAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();spk=ac.createGain();

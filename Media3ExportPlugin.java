@@ -42,14 +42,13 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * First native Media3 proof-of-engine path. Accepts one staged source clip,
- * applies a trim, transcodes to MP4 and publishes the result to Movies/Rahul Video Editor.
- * The editor's multi-track timeline is intentionally not switched to this path yet.
+ * Native Media3 timeline exporter. Renders ordered trimmed clips and up to two
+ * independent music tracks, applies per-track gain, and publishes MP4 output to Gallery.
  */
 @CapacitorPlugin(name = "Media3Export")
 public class Media3ExportPlugin extends Plugin {
     private static final String ALBUM = "Rahul Video Editor";
-    private final Map<String, Job> jobs = new ConcurrentHashMap<>();
+    private static final Map<String, Job> jobs = new ConcurrentHashMap<>();
 
     private static final class Job {
         Transformer transformer;
@@ -103,9 +102,11 @@ public class Media3ExportPlugin extends Plugin {
                             job.galleryUri = publishToGallery(getContext(), job.output).toString();
                             job.state = "completed";
                             job.progress = 100;
+                            ExportForegroundService.stop(getContext());
                         } catch (Exception e) {
                             job.state = "error";
                             job.error = "Gallery save failed: " + e.getMessage();
+                            ExportForegroundService.stop(getContext());
                         }
                     }
 
@@ -113,27 +114,28 @@ public class Media3ExportPlugin extends Plugin {
                     public void onError(Composition composition, ExportResult result, ExportException exception) {
                         job.state = "error";
                         job.error = exception.getMessage() == null ? "Media3 export failed" : exception.getMessage();
+                        ExportForegroundService.stop(getContext());
                     }
                 })
                 .build();
 
             String id = UUID.randomUUID().toString();
             jobs.put(id, job);
+            ExportForegroundService.start(getContext());
             job.transformer.start(edited, job.output.getAbsolutePath());
             JSObject result = new JSObject();
             result.put("id", id);
             result.put("state", job.state);
             call.resolve(result);
         } catch (Exception e) {
+            ExportForegroundService.stop(getContext());
             call.reject("Could not start native export: " + e.getMessage(), e);
         }
     }
 
     /**
-     * Native multi-clip timeline export. Clips are concatenated in the exact
-     * order supplied by the editor, with source trim points preserved.
-     * This first timeline milestone intentionally leaves music overlays,
-     * image overlays and speed ramps for later tested stages.
+     * Native multi-clip timeline export. Clips are concatenated in order with
+     * source trims, clip volume and two independent music sequences.
      */
     @PluginMethod
     @OptIn(markerClass = UnstableApi.class)
@@ -172,7 +174,11 @@ public class Media3ExportPlugin extends Plugin {
                             .setEndPositionMs(endMs)
                             .build());
                 }
-                items.add(new EditedMediaItem.Builder(itemBuilder.build()).build());
+                int clipVolumePercent = clip.optInt("volume", 100);
+                float clipGain = Math.max(0, Math.min(100, clipVolumePercent)) / 100f;
+                items.add(new EditedMediaItem.Builder(itemBuilder.build())
+                    .setEffects(audioGainEffects(clipGain))
+                    .build());
                 if (!job.inputs.contains(source)) job.inputs.add(source);
             }
 
@@ -255,6 +261,7 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
                             job.error = "Gallery save failed: " + e.getMessage();
                         } finally {
                             cleanupInputs(job);
+                            ExportForegroundService.stop(getContext());
                         }
                     }
 
@@ -263,12 +270,14 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
                         job.state = "error";
                         job.error = exception.getMessage() == null ? "Timeline export failed" : exception.getMessage();
                         cleanupInputs(job);
+                        ExportForegroundService.stop(getContext());
                     }
                 })
                 .build();
 
             String id = UUID.randomUUID().toString();
             jobs.put(id, job);
+            ExportForegroundService.start(getContext());
             job.transformer.start(composition, job.output.getAbsolutePath());
             JSObject result = new JSObject();
             result.put("id", id);
@@ -276,8 +285,21 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
             result.put("clipCount", items.size());
             call.resolve(result);
         } catch (Exception e) {
+            ExportForegroundService.stop(getContext());
             call.reject("Could not start timeline export: " + e.getMessage(), e);
         }
+    }
+
+    private static Effects audioGainEffects(float gain) {
+        GainProcessor.GainProvider provider = new GainProcessor.GainProvider() {
+            @Override public float getGainFactorAtSamplePosition(long samplePosition, int sampleRate) {
+                return gain;
+            }
+            @Override public long isUnityUntil(long samplePosition, int sampleRate) {
+                return gain >= 0.9999f ? C.TIME_END_OF_SOURCE : C.TIME_UNSET;
+            }
+        };
+        return new Effects(Collections.singletonList(new GainProcessor(provider)), Collections.emptyList());
     }
 
     private static void cleanupInputs(Job job) {
@@ -318,6 +340,7 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
             job.transformer.cancel();
             job.state = "cancelled";
             cleanupInputs(job);
+            ExportForegroundService.stop(getContext());
             if (job.output != null) job.output.delete();
         }
         call.resolve();
