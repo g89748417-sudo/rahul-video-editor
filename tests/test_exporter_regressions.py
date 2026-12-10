@@ -8,6 +8,7 @@ from pathlib import Path
 import unittest
 
 SOURCE = Path("Media3ExportPlugin.java").read_text(encoding="utf-8")
+STORE = Path("MediaAssetStorePlugin.java").read_text(encoding="utf-8")
 
 
 class ExporterRegressionTests(unittest.TestCase):
@@ -56,6 +57,28 @@ class ExporterRegressionTests(unittest.TestCase):
     def test_success_marks_progress_complete(self):
         self.assertIn('job.state = "completed";', SOURCE)
         self.assertIn('job.progress = 100;', SOURCE)
+
+    def test_staging_chunks_have_a_size_limit(self):
+        self.assertIn('MAX_CHUNK_CHARS = 1400000', STORE)
+        self.assertIn('data.length() > MAX_CHUNK_CHARS', STORE)
+
+    def test_staging_finish_closes_and_validates_file(self):
+        self.assertIn('session.stream.flush();', STORE)
+        self.assertIn('session.stream.close();', STORE)
+        self.assertIn('session.file.length() <= 0L', STORE)
+        self.assertIn('session.file.canRead()', STORE)
+
+    def test_staging_delete_is_confined_to_private_folder(self):
+        self.assertIn('getCanonicalFile()', STORE)
+        self.assertIn('canonicalRoot.getPath() + File.separator', STORE)
+
+    def test_staging_abort_discards_partial_file(self):
+        self.assertIn('sessions.remove(id)', STORE)
+        self.assertIn('session.file.delete();', STORE)
+
+    def test_staging_sessions_are_cleaned_on_plugin_destroy(self):
+        self.assertIn('protected void handleOnDestroy()', STORE)
+        self.assertIn('sessions.clear();', STORE)
 
 
     def test_single_clip_export_requires_staged_readable_file(self):
