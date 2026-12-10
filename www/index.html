@@ -188,7 +188,14 @@ async function stageNativeAsset(blob,fileName){
   throw error;
  }
 }
-window.RahulNativeExportAssets={stage:stageNativeAsset};
+async function startNativeSingleClipTest(blob,fileName,startMs=0,endMs=-1){
+ const staged=await stageNativeAsset(blob,fileName||'source.mp4');
+ const api=window.Capacitor?.Plugins?.Media3Export;
+ if(!api){const store=window.Capacitor?.Plugins?.MediaAssetStore;try{await store?.delete({path:staged.path})}catch(_){};throw new Error('Native Media3 exporter is unavailable in this build')}
+ try{return await api.startSingleClip({path:staged.path,startMs,endMs})}
+ catch(error){try{await window.Capacitor?.Plugins?.MediaAssetStore?.delete({path:staged.path})}catch(_){};throw error}
+}
+window.RahulNativeExportAssets={stage:stageNativeAsset,startSingleClipTest:startNativeSingleClipTest};
 /* ---------- audio graph ---------- */
 let ac,vG,mG,spk,master,dest;
 function initAudio(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();spk=ac.createGain();
