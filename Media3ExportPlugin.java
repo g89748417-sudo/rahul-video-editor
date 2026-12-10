@@ -29,6 +29,10 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.OutputStream;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -117,6 +121,107 @@ public class Media3ExportPlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Could not start native export: " + e.getMessage(), e);
         }
+    }
+
+    /**
+     * Native multi-clip timeline export. Clips are concatenated in the exact
+     * order supplied by the editor, with source trim points preserved.
+     * This first timeline milestone intentionally leaves music overlays,
+     * image overlays and speed ramps for later tested stages.
+     */
+    @PluginMethod
+    @OptIn(markerClass = UnstableApi.class)
+    public void startTimeline(PluginCall call) {
+        try {
+            JSONArray clips = call.getData().getJSONArray("clips");
+            if (clips == null || clips.length() == 0) {
+                call.reject("Timeline has no video clips");
+                return;
+            }
+            if (clips.length() > 200) {
+                call.reject("Timeline is too large for this export stage");
+                return;
+            }
+
+            File allowed = new File(getContext().getCacheDir(), "rahul-export-assets").getCanonicalFile();
+            List<EditedMediaItem> items = new ArrayList<>();
+            Job job = new Job();
+
+            for (int i = 0; i < clips.length(); i++) {
+                JSONObject clip = clips.getJSONObject(i);
+                String path = clip.optString("path", "");
+                if (path.isEmpty()) throw new IllegalArgumentException("Clip " + (i + 1) + " has no staged source");
+                File source = new File(path).getCanonicalFile();
+                if (!source.getPath().startsWith(allowed.getPath() + File.separator) || !source.isFile()) {
+                    throw new IllegalArgumentException("Clip " + (i + 1) + " source is not staged");
+                }
+
+                long startMs = Math.max(0L, clip.optLong("startMs", 0L));
+                long endMs = clip.optLong("endMs", -1L);
+                MediaItem.Builder itemBuilder = new MediaItem.Builder().setUri(Uri.fromFile(source));
+                if (endMs > startMs) {
+                    itemBuilder.setClippingConfiguration(
+                        new MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(startMs)
+                            .setEndPositionMs(endMs)
+                            .build());
+                }
+                items.add(new EditedMediaItem.Builder(itemBuilder.build()).build());
+                if (!job.inputs.contains(source)) job.inputs.add(source);
+            }
+
+            EditedMediaItemSequence sequence = EditedMediaItemSequence.withAudioAndVideoFrom(items);
+            Composition composition = new Composition.Builder(sequence).build();
+
+            File outDir = new File(getContext().getCacheDir(), "rahul-export-output");
+            if (!outDir.exists() && !outDir.mkdirs()) throw new IllegalStateException("Cannot create export folder");
+            job.output = new File(outDir, "timeline_" + UUID.randomUUID() + ".mp4");
+            job.transformer = new Transformer.Builder(getContext())
+                .setVideoMimeType(MimeTypes.VIDEO_H264)
+                .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                .addListener(new Transformer.Listener() {
+                    @Override
+                    public void onCompleted(Composition completedComposition, ExportResult result) {
+                        try {
+                            job.galleryUri = publishToGallery(getContext(), job.output).toString();
+                            job.state = "completed";
+                            job.progress = 100;
+                        } catch (Exception e) {
+                            job.state = "error";
+                            job.error = "Gallery save failed: " + e.getMessage();
+                        } finally {
+                            cleanupInputs(job);
+                        }
+                    }
+
+                    @Override
+                    public void onError(Composition failedComposition, ExportResult result, ExportException exception) {
+                        job.state = "error";
+                        job.error = exception.getMessage() == null ? "Timeline export failed" : exception.getMessage();
+                        cleanupInputs(job);
+                    }
+                })
+                .build();
+
+            String id = UUID.randomUUID().toString();
+            jobs.put(id, job);
+            job.transformer.start(composition, job.output.getAbsolutePath());
+            JSObject result = new JSObject();
+            result.put("id", id);
+            result.put("state", job.state);
+            result.put("clipCount", items.size());
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("Could not start timeline export: " + e.getMessage(), e);
+        }
+    }
+
+    private static void cleanupInputs(Job job) {
+        for (File input : job.inputs) {
+            //noinspection ResultOfMethodCallIgnored
+            input.delete();
+        }
+        job.inputs.clear();
     }
 
     @PluginMethod
