@@ -34,6 +34,15 @@ button{font:inherit;color:inherit}
 .tb svg{width:28px;height:28px;fill:#fff}
 .tb span{font:700 11px Georgia,serif;color:#b5b5b5;letter-spacing:.3px;text-transform:uppercase;white-space:nowrap}
 .tb:active svg{fill:var(--ac)}
+/* automatic sequential clip fitting */
+#autoBar{display:flex;align-items:center;gap:7px;padding:6px 9px;background:#202020;border-top:1px solid #ffffff12;flex:none;min-height:48px}
+#autoBar .b{padding:8px 11px;min-height:36px;font-size:12px;white-space:nowrap}
+#autoToggle.on{background:var(--ac)}
+#fitClip{background:#2563eb}
+#fitClip:disabled{opacity:.35}
+#autoStatus{flex:1;min-width:70px;color:var(--mu);font-size:11px;line-height:1.25}
+#autoStatus.warn{color:#fbbf24}
+#autoStatus.good{color:#4ade80}
 /* bottom sheet */
 #sheet{flex:none;background:var(--p);border-radius:16px 16px 0 0;max-height:34vh;display:flex;flex-direction:column}
 #shh{display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 16px;height:44px;font:700 14px Georgia,serif;text-transform:uppercase;letter-spacing:.4px;flex:none}
@@ -111,6 +120,7 @@ body.fs #fsc.hide{opacity:0;pointer-events:none}
  <button class="ib" id="fs" title="Fullscreen preview"><svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg></button></div>
 </div>
 <div id="tools"></div>
+<div id="autoBar"><button id="autoToggle" class="b">Automation OFF</button><button id="fitClip" class="b" disabled>Fit Clip</button><span id="autoStatus">Turn automation ON to begin.</span></div>
 <div id="sheet" hidden><div id="shh"><span id="sht"></span><button class="ib" id="shx" title="Done"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg></button></div><div id="shb"></div></div>
 <div id="bt" hidden><span>▶ Play</span><select id="bsel"></select></div>
 <div id="tl">
@@ -321,7 +331,7 @@ function volUI(b){['All clips','Music 1','Music 2'].forEach((n,k)=>rng(n,0,200,1
  const l=el('label','lk','<input type="checkbox"'+(S.free?'':' checked')+'> <span>Keep total length = video clips (music &amp; images never extend it)</span>');
  l.querySelector('input').onchange=e=>act(()=>{S.free=!e.target.checked});b.append(l)}
 const xf=v=>v.toFixed(2)+'x';
-let tool=null,shTool=null;
+let tool=null,shTool=null,autoFitOn=false,autoFitStartIndex=-1;
 const TOOLS={n:['mus0','mus1','stk','master'],v:['split','speed','crop','vol','rep','del'],m:['split','trim','master','del'],i:['split','img','del']};
 const TN={mus0:'Music 1',mus1:'Music 2',stk:'Sticker',master:'Volume',split:'Split',speed:'Speed',crop:'Canvas',vol:'Volume',rep:'Replace',del:'Delete',trim:'Trim',img:'Edit'};
 const TI={mus0:ICON.mus,mus1:ICON.mus,stk:ICON.stk,master:ICON.vol,split:ICON.split,speed:ICON.speed,crop:ICON.crop,vol:ICON.vol,rep:ICON.rep,del:ICON.del,trim:ICON.tune,img:ICON.tune};
@@ -345,7 +355,52 @@ function panel(){
  b.innerHTML='';$('#sht').textContent=TN[tool];
  if(tool==='speed')vSpeed(c,b);else if(tool==='crop')cropUI(c,b);else if(tool==='vol')vVol(c,b);
  else if(tool==='trim')apanel(c,b);else if(tool==='img')ipanel(c,b);else volUI(b);
- b.scrollTop=st}
+ b.scrollTop=st;updateAutoUI()}
+function updateAutoUI(){
+ const toggle=$('#autoToggle'),fit=$('#fitClip'),status=$('#autoStatus');
+ if(!toggle||!fit||!status)return;
+ toggle.classList.toggle('on',autoFitOn);
+ toggle.textContent=autoFitOn?'Automation ON':'Automation OFF';
+ fit.disabled=!(autoFitOn&&sel&&sel.t==='v'&&tool==='speed'&&!!cur());
+ status.className='';
+ if(!autoFitOn)status.textContent='Turn automation ON to begin.';
+ else if(!sel||sel.t!=='v')status.textContent='Select a video clip, then open Speed.';
+ else if(tool!=='speed')status.textContent='Open the Speed panel for this clip.';
+ else status.textContent='Move playhead to the desired end, then tap Fit Clip.';
+}
+function fitSelectedClip(){
+ if(!autoFitOn)return toast('Turn Automation ON first.');
+ const c=cur();
+ if(!sel||sel.t!=='v'||!c)return toast('Select a video clip first.');
+ if(tool!=='speed')return toast('Open the Speed panel first.');
+ const index=S.clips.findIndex(x=>x.id===c.id),r=L.find(x=>x.c.id===c.id);
+ if(index<0||!r)return toast('Selected clip is not on the timeline.');
+ const target=T-r.st,original=c.out-c.in;
+ if(!(target>0))return toast('Move the playhead past this clip’s starting point.');
+ const speed=original/target;
+ if(!Number.isFinite(speed)||speed<.4-1e-9||speed>2+1e-9){
+  const msg='Cannot fit: required speed '+(Number.isFinite(speed)?speed.toFixed(2)+'x':'is invalid')+'. Allowed range is 0.40x–2.00x.';
+  $('#autoStatus').textContent=msg;$('#autoStatus').className='warn';toast(msg);return;
+ }
+ if(autoFitStartIndex<0)autoFitStartIndex=index;
+ act(()=>{c.sp.mode='c';c.sp.c=speed;c.sp.n='';});
+ const next=L[index+1];
+ if(next){
+  sel={t:'v',id:next.c.id};tool='speed';panel();seek(next.st);
+  $('#autoStatus').textContent='Clip '+(index+2)+': choose its ending point, then tap Fit Clip.';
+ }else{
+  $('#autoStatus').textContent=autoFitStartIndex===0?'All video clips fitted.':'All remaining video clips fitted.';
+  $('#autoStatus').className='good';$('#fitClip').disabled=true;
+  toast(autoFitStartIndex===0?'All video clips fitted.':'All remaining video clips fitted.');
+ }
+}
+$('#autoToggle').onclick=()=>{
+ autoFitOn=!autoFitOn;
+ if(autoFitOn)autoFitStartIndex=-1;
+ updateAutoUI();
+ toast(autoFitOn?'Automatic Sequential Clip Fitting is ON.':'Automation is OFF.');
+};
+$('#fitClip').onclick=fitSelectedClip;
 function vSpeed(c,b){const p=c.sp,tabs=el('div','tabs');
  [['c','Constant speed'],['r','Speed ramp']].forEach(([m,n])=>{const x=el('button','b'+(p.mode===m?' on':''),n);
   x.onclick=()=>act(()=>{p.mode=m;if(m==='r'){const Ln=c.out-c.in;if(!(p.b>p.a)){p.a=c.in+Ln*.25;p.b=c.in+Ln*.75}if(p.c!==1)p.t=p.c;p.s0=1;p.s1=1}});tabs.append(x)});b.append(tabs);
