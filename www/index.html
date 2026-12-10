@@ -170,9 +170,9 @@ const mid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const reg=m=>draftAssets.set(m.id,{id:m.id,name:m.name,kind:m.kind,trk:m.trk??0,type:m.file.type||'',blob:m.file});
 /* ---------- native export asset staging (original media, not preview capture) ---------- */
 async function stageNativeAsset(blob,fileName){
- const api=window.Capacitor?.Plugins?.MediaAssetStore;
+ const api=nplug('MediaAssetStore');
  if(!api)throw new Error('Native media staging is unavailable in this build');
- const session=await api.begin({fileName:fileName||'media.bin'});
+ const session=await pcall(api,'begin',{fileName:fileName||'media.bin'});
  try{
   const chunkSize=256*1024;
   for(let offset=0;offset<blob.size;offset+=chunkSize){
@@ -180,25 +180,25 @@ async function stageNativeAsset(blob,fileName){
    let binary='';
    for(let i=0;i<bytes.length;i+=0x8000)
     binary+=String.fromCharCode(...bytes.subarray(i,Math.min(i+0x8000,bytes.length)));
-   await api.append({id:session.id,data:btoa(binary)});
+   await pcall(api,'append',{id:session.id,data:btoa(binary)});
   }
-  return await api.finish({id:session.id});
+  return await pcall(api,'finish',{id:session.id});
  }catch(error){
-  try{await api.abort({id:session.id})}catch(_){}
+  try{await pcall(api,'abort',{id:session.id})}catch(_){}
   throw error;
  }
 }
 async function startNativeSingleClipTest(blob,fileName,startMs=0,endMs=-1){
  const staged=await stageNativeAsset(blob,fileName||'source.mp4');
- const api=window.Capacitor?.Plugins?.Media3Export;
- if(!api){const store=window.Capacitor?.Plugins?.MediaAssetStore;try{await store?.delete({path:staged.path})}catch(_){};throw new Error('Native Media3 exporter is unavailable in this build')}
- try{return await api.startSingleClip({path:staged.path,startMs,endMs})}
- catch(error){try{await window.Capacitor?.Plugins?.MediaAssetStore?.delete({path:staged.path})}catch(_){};throw error}
+ const api=nplug('Media3Export');
+ if(!api){const store=nplug('MediaAssetStore');try{await pcall(store,'delete',{path:staged.path})}catch(_){};throw new Error('Native Media3 exporter is unavailable in this build')}
+ try{return await pcall(api,'startSingleClip',{path:staged.path,startMs,endMs})}
+ catch(error){try{await pcall(nplug('MediaAssetStore'),'delete',{path:staged.path})}catch(_){};throw error}
 }
 async function startNativeTimelineTest(){
  if(!S.clips.length)throw new Error('Add a video first');
- const api=window.Capacitor?.Plugins?.Media3Export;
- const store=window.Capacitor?.Plugins?.MediaAssetStore;
+ const api=nplug('Media3Export');
+ const store=nplug('MediaAssetStore');
  if(!api)throw new Error('Native Media3 exporter is unavailable in this build');
  pause();refresh();
  const staged=new Map(),clips=[];
@@ -215,16 +215,16 @@ async function startNativeTimelineTest(){
    }
    clips.push({path,startMs:Math.max(0,Math.round(c.in*1000)),endMs:Math.max(0,Math.round(c.out*1000))});
   }
-  return await api.startTimeline({clips});
+  return await pcall(api,'startTimeline',{clips});
  }catch(error){
-  for(const path of staged.values())try{await store?.delete({path})}catch(_){}
+  for(const path of staged.values())try{await pcall(store,'delete',{path})}catch(_){}
   throw error;
  }
 }
 async function getNativeTimelineStatus(id){
- const api=window.Capacitor?.Plugins?.Media3Export;
+ const api=nplug('Media3Export');
  if(!api)throw new Error('Native Media3 exporter is unavailable');
- return api.status({id});
+ return pcall(api,'status',{id});
 }
 window.RahulNativeExportAssets={stage:stageNativeAsset,startSingleClipTest:startNativeSingleClipTest,startTimelineTest:startNativeTimelineTest,timelineStatus:getNativeTimelineStatus};
 /* ---------- audio graph ---------- */
