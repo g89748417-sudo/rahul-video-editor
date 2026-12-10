@@ -154,6 +154,8 @@ public class Media3ExportPlugin extends Plugin {
             File allowed = new File(getContext().getCacheDir(), "rahul-export-assets").getCanonicalFile();
             List<EditedMediaItem> items = new ArrayList<>();
             Job job = new Job();
+            // Video clips define the project endpoint; music must not extend it.
+            long videoDurationMs = 0L;
 
             for (int i = 0; i < clips.length(); i++) {
                 JSONObject clip = clips.getJSONObject(i);
@@ -166,6 +168,7 @@ public class Media3ExportPlugin extends Plugin {
 
                 long startMs = Math.max(0L, clip.optLong("startMs", 0L));
                 long endMs = clip.optLong("endMs", -1L);
+                if (endMs > startMs) videoDurationMs += endMs - startMs;
                 MediaItem.Builder itemBuilder = new MediaItem.Builder().setUri(Uri.fromFile(source));
                 if (endMs > startMs) {
                     itemBuilder.setClippingConfiguration(
@@ -182,7 +185,9 @@ public class Media3ExportPlugin extends Plugin {
                 if (!job.inputs.contains(source)) job.inputs.add(source);
             }
 
-List<EditedMediaItemSequence> sequences = new ArrayList<>();
+if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determine the video timeline duration");
+
+            List<EditedMediaItemSequence> sequences = new ArrayList<>();
             sequences.add(EditedMediaItemSequence.withAudioAndVideoFrom(items));
 
             // Two independent audio-only sequences are mixed with the video sequence.
@@ -215,6 +220,11 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
                         long sourceStartMs = Math.max(0L, audio.optLong("sourceStartMs", 0L));
                         long sourceEndMs = audio.optLong("sourceEndMs", -1L);
                         if (sourceEndMs <= sourceStartMs) throw new IllegalArgumentException("Music clip has an invalid trim range");
+                        // Ignore audio after the video endpoint and clamp audio crossing it.
+                        if (timelineStartMs >= videoDurationMs) continue;
+                        long clippedAudioMs = Math.min(sourceEndMs - sourceStartMs, videoDurationMs - timelineStartMs);
+                        if (clippedAudioMs <= 0L) continue;
+                        long effectiveSourceEndMs = sourceStartMs + clippedAudioMs;
                         if (timelineStartMs < cursorMs) {
                             throw new IllegalArgumentException("Music clips overlap on track " + (trackIndex + 1) +
                                 ". Place overlapping music on the other music track.");
@@ -223,7 +233,7 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
                         MediaItem audioItem = new MediaItem.Builder()
                             .setUri(Uri.fromFile(audioSource))
                             .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
-                                .setStartPositionMs(sourceStartMs).setEndPositionMs(sourceEndMs).build())
+                                .setStartPositionMs(sourceStartMs).setEndPositionMs(effectiveSourceEndMs).build())
                             .build();
                         GainProcessor.GainProvider provider = new GainProcessor.GainProvider() {
                             @Override public float getGainFactorAtSamplePosition(long samplePosition, int sampleRate) {
@@ -235,7 +245,7 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
                         };
                         Effects effects = new Effects(Collections.singletonList(new GainProcessor(provider)), Collections.emptyList());
                         audioSequence.addItem(new EditedMediaItem.Builder(audioItem).setEffects(effects).build());
-                        cursorMs = timelineStartMs + sourceEndMs - sourceStartMs;
+                        cursorMs = timelineStartMs + clippedAudioMs;
                         if (!job.inputs.contains(audioSource)) job.inputs.add(audioSource);
                     }
                     sequences.add(audioSequence.build());
