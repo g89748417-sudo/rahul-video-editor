@@ -54,6 +54,7 @@ public class Media3ExportPlugin extends Plugin {
         volatile String error = "";
         volatile String galleryUri = "";
         volatile int progress = 0;
+        final List<File> inputs = new ArrayList<>();
     }
 
     @PluginMethod
