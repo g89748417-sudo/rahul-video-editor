@@ -218,7 +218,7 @@ async function startNativeTimelineExport(){
    const c=S.clips[index];
    const path=await stageMedia(c.m,'video clip '+(index+1));
    const timeline=L.find(r=>r.c.id===c.id),cr=c.cr||{mode:'fit',z:1,x:.5,y:.5};
-    const overlays=S.imgs.filter(i=>timeline&&i.st<timeline.st+timeline.d&&i.st+i.len>timeline.st).map(i=>({path:staged.get(i.m),startMs:Math.max(0,Math.round((i.st-timeline.st)*1000)),endMs:Math.max(0,Math.round((Math.min(i.st+i.len,timeline.st+timeline.d)-timeline.st)*1000)),x:i.x,y:i.y,width:i.w}));
+    const overlays=S.imgs.filter(i=>timeline&&i.st<timeline.st+timeline.d&&i.st+i.len>timeline.st).map(i=>({path:staged.get(i.m),startMs:Math.max(0,Math.round((i.st-timeline.st)*1000)),endMs:Math.max(0,Math.round((Math.min(i.st+i.len,timeline.st+timeline.d)-timeline.st)*1000)),x:i.x,y:i.y,width:i.w,height:(i.w*cv.width*(media[i.m].h/media[i.m].w))/cv.height,mode:'fit'}));
     clips.push({path,startMs:Math.max(0,Math.round(c.in*1000)),endMs:Math.max(0,Math.round(c.out*1000)),durationMs:Math.max(1,Math.round((timeline?timeline.d:dur(c))*1000)),speed:c.sp||{mode:'c',c:1},volume:Math.max(0,Math.min(100,Number(c.vol??100))),crop:{mode:cr.mode||'fit',zoom:cr.z||1,x:cr.x==null?.5:cr.x,y:cr.y==null?.5:cr.y},overlays});
   }
   for(let trackIndex=0;trackIndex<2;trackIndex++){
