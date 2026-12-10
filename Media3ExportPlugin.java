@@ -376,12 +376,21 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                 if (!job.inputs.contains(imageFile)) job.inputs.add(imageFile);
 
                 final long showStartUs = Math.max(0L, overlay.optLong("startMs", 0L)) * 1000L;
-                final long showEndUs = Math.max(showStartUs, overlay.optLong("endMs", 0L) * 1000L);
+                final long showEndUs = Math.max(0L, overlay.optLong("endMs", 0L) * 1000L);
+                if (showEndUs <= showStartUs) {
+                    bitmap.recycle();
+                    job.overlayBitmaps.remove(bitmap);
+                    continue;
+                }
                 final float anchorX = 2f * clamp((float) overlay.optDouble("x", 0.5), 0f, 1f) - 1f;
                 final float anchorY = 1f - 2f * clamp((float) overlay.optDouble("y", 0.5), 0f, 1f);
                 final float overlayWidth = clamp((float) overlay.optDouble("width", 0.3), 0.01f, 1f);
-                final float overlayHeight = overlayWidth * bitmap.getHeight() / (float) bitmap.getWidth() * (1280f / 720f);
+                // The web preview is a 1280x720 canvas. Use its measured overlay
+                // height so native export matches the preview without stretching.
+                final float naturalHeight = overlayWidth * bitmap.getHeight() / (float) bitmap.getWidth() * (1280f / 720f);
+                final float overlayHeight = clamp((float) overlay.optDouble("height", naturalHeight), 0.01f, 1f);
                 final StaticOverlaySettings visibleSettings = new StaticOverlaySettings.Builder()
+                    .setOverlayFrameAnchor(0f, 0f)
                     .setBackgroundFrameAnchor(anchorX, anchorY)
                     .setScale(overlayWidth, overlayHeight)
                     .build();
