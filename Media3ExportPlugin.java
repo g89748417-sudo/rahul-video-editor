@@ -135,6 +135,7 @@ public class Media3ExportPlugin extends Plugin {
                         } catch (Exception e) {
                             job.state = "error";
                             job.error = "Gallery save failed: " + e.getMessage();
+                            android.util.Log.e("RahulVideoExporter", "job_gallery_publish_failed " + job.error, e);
                             deletePartialOutput(job);
                             ExportForegroundService.stop(getContext());
                         }
@@ -207,6 +208,7 @@ public class Media3ExportPlugin extends Plugin {
                     throw new IllegalArgumentException("Clip " + (i + 1) + " staged file is not readable: " + source.getName());
                 }
                 long stagedBytes = source.length();
+                android.util.Log.i("RahulVideoExporter", "clip_validate index=" + (i + 1) + " bytes=" + stagedBytes);
                 if (stagedBytes <= 0L) {
                     throw new IllegalArgumentException("Clip " + (i + 1) + " staged file is empty: " + source.getName());
                 }
@@ -218,7 +220,9 @@ public class Media3ExportPlugin extends Plugin {
                 long endMs = clip.optLong("endMs", -1L);
                 long outputDurationMs = Math.max(0L, clip.optLong("durationMs", endMs > startMs ? endMs - startMs : 0L));
                 long clipTimelineStartMs = videoDurationMs;
-                if (outputDurationMs > 0L) videoDurationMs += outputDurationMs;
+                if (outputDurationMs <= 0L) throw new IllegalArgumentException("Clip " + (i + 1) + " has an invalid output duration");
+                videoDurationMs += outputDurationMs;
+                android.util.Log.i("RahulVideoExporter", "clip_timing index=" + (i + 1) + " timelineStartMs=" + clipTimelineStartMs + " sourceStartMs=" + startMs + " sourceEndMs=" + endMs + " outputDurationMs=" + outputDurationMs + " speed=" + (clip.optJSONObject("speed") == null ? "default" : clip.optJSONObject("speed").toString()));
                 MediaItem.Builder itemBuilder = new MediaItem.Builder().setUri(Uri.fromFile(source));
                 if (endMs > startMs) {
                     itemBuilder.setClippingConfiguration(
@@ -269,6 +273,7 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                         long clippedAudioMs = Math.min(sourceEndMs - sourceStartMs, videoDurationMs - timelineStartMs);
                         if (clippedAudioMs <= 0L) continue;
                         long effectiveSourceEndMs = sourceStartMs + clippedAudioMs;
+                        android.util.Log.i("RahulVideoExporter", "audio_sequence track=" + trackIndex + " clip=" + audioIndex + " timelineStartMs=" + timelineStartMs + " sourceStartMs=" + sourceStartMs + " sourceEndMs=" + effectiveSourceEndMs + " durationMs=" + clippedAudioMs + " gain=" + gain);
                         MediaItem audioItem = new MediaItem.Builder()
                             .setUri(Uri.fromFile(audioSource))
                             .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
@@ -294,6 +299,9 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                 }
             }
             Composition composition = new Composition.Builder(sequences).build();
+            long stagedAssetBytes = 0L;
+            for (File input : job.inputs) stagedAssetBytes += input.length();
+            android.util.Log.i("RahulVideoExporter", "request_validated clips=" + items.size() + " audioSequences=" + (sequences.size() - 1) + " uniqueAssets=" + job.inputs.size() + " assetBytes=" + stagedAssetBytes + " durationMs=" + videoDurationMs + " output=1280x720 videoMime=" + MimeTypes.VIDEO_H264 + " audioMime=" + MimeTypes.AUDIO_AAC);
 
             File outDir = new File(getContext().getCacheDir(), "rahul-export-output");
             if (!outDir.exists() && !outDir.mkdirs()) throw new IllegalStateException("Cannot create export folder");
@@ -309,9 +317,11 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                     @Override
                     public void onCompleted(Composition completedComposition, ExportResult result) {
                         try {
+                            long completedOutputBytes = job.output == null ? 0L : job.output.length();
                             job.galleryUri = publishToGallery(getContext(), job.output).toString();
                             job.state = "completed";
                             job.progress = 100;
+                            android.util.Log.i("RahulVideoExporter", "job_completed outputBytes=" + completedOutputBytes + " galleryUri=" + job.galleryUri);
                         } catch (Exception e) {
                             job.state = "error";
                             job.error = "Gallery save failed: " + e.getMessage();
@@ -325,6 +335,7 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                     @Override
                     public void onError(Composition failedComposition, ExportResult result, ExportException exception) {
                         job.state = "error";
+                        android.util.Log.e("RahulVideoExporter", "job_failed inputs=" + job.inputs.size() + " outputBytes=" + (job.output == null ? 0L : job.output.length()));
                         StringBuilder diagnostic = new StringBuilder();
                         diagnostic.append("Media3 export failed");
                         diagnostic.append(" | errorCode=").append(exception.errorCode);
@@ -351,6 +362,7 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
 
             String id = UUID.randomUUID().toString();
             jobs.put(id, job);
+            android.util.Log.i("RahulVideoExporter", "job_started id=" + id + " inputAssets=" + job.inputs.size() + " outputPath=" + job.output.getName());
             ExportForegroundService.start(getContext());
             job.transformer.start(composition, job.output.getAbsolutePath());
             JSObject result = new JSObject();
@@ -592,6 +604,7 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
         String id = call.getString("id");
         Job job = id == null ? null : jobs.get(id);
         if (job != null && "running".equals(job.state)) {
+            android.util.Log.w("RahulVideoExporter", "job_cancelled id=" + id + " progress=" + job.progress);
             job.transformer.cancel();
             job.state = "cancelled";
             cleanupInputs(job);

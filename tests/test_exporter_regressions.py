@@ -124,5 +124,34 @@ class ExporterRegressionTests(unittest.TestCase):
         self.assertIn('job != null && "running".equals(job.state)', SOURCE)
 
 
+    def test_export_logs_clip_timing_and_speed_parameters(self):
+        self.assertIn('clip_timing index=', SOURCE)
+        self.assertIn('sourceStartMs=', SOURCE)
+        self.assertIn('outputDurationMs=', SOURCE)
+        self.assertIn('speed=', SOURCE)
+
+    def test_export_logs_audio_sequence_timing(self):
+        self.assertIn('audio_sequence track=', SOURCE)
+        self.assertIn('timelineStartMs=', SOURCE)
+        self.assertIn('effectiveSourceEndMs', SOURCE)
+
+    def test_export_logs_asset_count_bytes_and_output_profile(self):
+        self.assertIn('request_validated clips=', SOURCE)
+        self.assertIn('uniqueAssets=', SOURCE)
+        self.assertIn('assetBytes=', SOURCE)
+        self.assertIn('output=1280x720', SOURCE)
+        self.assertIn('MimeTypes.VIDEO_H264', SOURCE)
+        self.assertIn('MimeTypes.AUDIO_AAC', SOURCE)
+
+    def test_export_logs_job_lifecycle(self):
+        self.assertIn('job_started id=', SOURCE)
+        self.assertIn('job_completed outputBytes=', SOURCE)
+        self.assertIn('job_failed inputs=', SOURCE)
+        self.assertIn('job_cancelled id=', SOURCE)
+
+    def test_timeline_rejects_nonpositive_output_clip_duration(self):
+        self.assertIn('outputDurationMs <= 0L', SOURCE)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
