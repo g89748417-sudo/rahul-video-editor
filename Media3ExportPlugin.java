@@ -393,13 +393,38 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                     job.overlayBitmaps.remove(bitmap);
                     continue;
                 }
-                final float anchorX = 2f * clamp((float) overlay.optDouble("x", 0.5), 0f, 1f) - 1f;
-                final float anchorY = 1f - 2f * clamp((float) overlay.optDouble("y", 0.5), 0f, 1f);
-                final float overlayWidth = clamp((float) overlay.optDouble("width", 0.3), 0.01f, 1f);
-                // The web preview is a 1280x720 canvas. Use its measured overlay
-                // height so native export matches the preview without stretching.
-                final float naturalHeight = overlayWidth * bitmap.getHeight() / (float) bitmap.getWidth() * (1280f / 720f);
-                final float overlayHeight = clamp((float) overlay.optDouble("height", naturalHeight), 0.01f, 1f);
+                final String overlayMode = overlay.optString("mode", "custom");
+                final boolean frameMode = "fit".equals(overlayMode) || "fill".equals(overlayMode) || "stretch".equals(overlayMode);
+                final float anchorX = frameMode ? 0f : 2f * clamp((float) overlay.optDouble("x", 0.5), 0f, 1f) - 1f;
+                final float anchorY = frameMode ? 0f : 1f - 2f * clamp((float) overlay.optDouble("y", 0.5), 0f, 1f);
+                final float imageAspect = bitmap.getWidth() / (float) bitmap.getHeight();
+                final float frameAspect = 1280f / 720f;
+                final float overlayWidth;
+                final float overlayHeight;
+                if ("stretch".equals(overlayMode)) {
+                    overlayWidth = 1f;
+                    overlayHeight = 1f;
+                } else if ("fit".equals(overlayMode)) {
+                    if (imageAspect >= frameAspect) {
+                        overlayWidth = 1f;
+                        overlayHeight = frameAspect / imageAspect;
+                    } else {
+                        overlayHeight = 1f;
+                        overlayWidth = imageAspect / frameAspect;
+                    }
+                } else if ("fill".equals(overlayMode)) {
+                    if (imageAspect >= frameAspect) {
+                        overlayHeight = 1f;
+                        overlayWidth = imageAspect / frameAspect;
+                    } else {
+                        overlayWidth = 1f;
+                        overlayHeight = frameAspect / imageAspect;
+                    }
+                } else {
+                    overlayWidth = clamp((float) overlay.optDouble("width", 0.3), 0.01f, 1f);
+                    float naturalHeight = overlayWidth / imageAspect * frameAspect;
+                    overlayHeight = clamp((float) overlay.optDouble("height", naturalHeight), 0.01f, 1f);
+                }
                 final StaticOverlaySettings visibleSettings = new StaticOverlaySettings.Builder()
                     .setOverlayFrameAnchor(0f, 0f)
                     .setBackgroundFrameAnchor(anchorX, anchorY)
