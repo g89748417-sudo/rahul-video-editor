@@ -484,10 +484,10 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
             if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         }
         job.overlayBitmaps.clear();
-        for (File input : job.inputs) {
-            //noinspection ResultOfMethodCallIgnored
-            input.delete();
-        }
+        // Inputs are persistent staged assets shared by the editor and may be
+        // referenced by later exports. Never delete them when an export job ends.
+        // Staged-asset lifecycle/eviction must be handled by the staging manager,
+        // not by an individual export job.
         job.inputs.clear();
     }
 
