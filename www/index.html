@@ -362,6 +362,8 @@ function updateAutoUI(){
  toggle.classList.toggle('on',autoFitOn);
  toggle.textContent=autoFitOn?'Automation ON':'Automation OFF';
  fit.disabled=!(autoFitOn&&sel&&sel.t==='v'&&tool==='speed'&&!!cur());
+ const currentRow=sel&&sel.t==='v'?L.findIndex(x=>x.c.id===sel.id):-1;
+ fit.textContent='Fit Clip'+(currentRow>=0?' '+(currentRow+1):'');
  status.className='';
  if(!autoFitOn)status.textContent='Turn automation ON to begin.';
  else if(!sel||sel.t!=='v')status.textContent='Select a video clip, then open Speed.';
@@ -373,7 +375,7 @@ function fitSelectedClip(){
  const c=cur();
  if(!sel||sel.t!=='v'||!c)return toast('Select a video clip first.');
  if(tool!=='speed')return toast('Open the Speed panel first.');
- const index=S.clips.findIndex(x=>x.id===c.id),r=L.find(x=>x.c.id===c.id);
+ const index=L.findIndex(x=>x.c.id===c.id),r=L[index];
  if(index<0||!r)return toast('Selected clip is not on the timeline.');
  const target=T-r.st,original=c.out-c.in;
  if(!(target>0))return toast('Move the playhead past this clip’s starting point.');
@@ -386,8 +388,8 @@ function fitSelectedClip(){
  act(()=>{c.sp.mode='c';c.sp.c=speed;c.sp.n='';});
  const next=L[index+1];
  if(next){
-  sel={t:'v',id:next.c.id};tool='speed';panel();seek(next.st);
-  $('#autoStatus').textContent='Clip '+(index+2)+': choose its ending point, then tap Fit Clip.';
+  sel={t:'v',id:next.c.id};tool='speed';panel();seek(next.st);updateAutoUI();
+  $('#autoStatus').textContent='Clip '+(index+2)+' selected. Speed panel is open; Fit Clip '+(index+2)+' is ready. Choose its ending point.';
  }else{
   $('#autoStatus').textContent=autoFitStartIndex===0?'All video clips fitted.':'All remaining video clips fitted.';
   $('#autoStatus').className='good';$('#fitClip').disabled=true;
