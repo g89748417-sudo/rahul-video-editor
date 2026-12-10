@@ -86,14 +86,23 @@ jobs:
           cp GallerySaverPlugin.java android/app/src/main/java/com/rahul/videoeditor/GallerySaverPlugin.java
           cp MediaAssetStorePlugin.java android/app/src/main/java/com/rahul/videoeditor/MediaAssetStorePlugin.java
           cp Media3ExportPlugin.java android/app/src/main/java/com/rahul/videoeditor/Media3ExportPlugin.java
+          cp ExportForegroundService.java android/app/src/main/java/com/rahul/videoeditor/ExportForegroundService.java
           cp MainActivity.java android/app/src/main/java/com/rahul/videoeditor/MainActivity.java
           python3 - <<'PYCODE'
           from pathlib import Path
           p = Path('android/app/src/main/AndroidManifest.xml')
           s = p.read_text()
-          permission = '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />'
-          if permission not in s:
-              s = s.replace('<application', permission + '\n    <application', 1)
+          permissions = [
+              '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />'
+          ]
+          for permission in permissions:
+              if permission not in s:
+                  s = s.replace('<application', permission + '\n    <application', 1)
+          service = '<service android:name=".ExportForegroundService" android:exported="false" android:foregroundServiceType="dataSync" />'
+          if service not in s:
+              s = s.replace('</application>', '    ' + service + '\n</application>', 1)
           p.write_text(s)
           PYCODE
 
