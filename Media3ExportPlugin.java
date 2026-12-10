@@ -35,6 +35,7 @@ import androidx.media3.transformer.ProgressHolder;
 import androidx.media3.transformer.Transformer;
 import androidx.media3.transformer.Composition;
 import androidx.media3.effect.BitmapOverlay;
+import androidx.media3.effect.DebugTraceUtil;
 import androidx.media3.effect.Crop;
 import androidx.media3.effect.OverlayEffect;
 import androidx.media3.effect.TextureOverlay;
@@ -171,6 +172,9 @@ public class Media3ExportPlugin extends Plugin {
     @OptIn(markerClass = UnstableApi.class)
     public void startTimeline(PluginCall call) {
         try {
+            // Capture Media3's internal pipeline events so muxer timeouts identify the stalled stage.
+            DebugTraceUtil.enableTracing = true;
+            DebugTraceUtil.reset();
             JSONArray clips = call.getData().getJSONArray("clips");
             if (clips == null || clips.length() == 0) {
                 call.reject("Timeline has no video clips");
@@ -330,6 +334,11 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                         if (cause != null) {
                             diagnostic.append(" | cause=").append(cause.getClass().getName())
                                 .append(": ").append(cause.getMessage());
+                        }
+                        String traceSummary = DebugTraceUtil.generateTraceSummary();
+                        if (traceSummary != null && !traceSummary.isEmpty()) {
+                            diagnostic.append(" | trace=").append(traceSummary);
+                            android.util.Log.e("RahulVideoExporter", "Media3 trace: " + traceSummary);
                         }
                         job.error = diagnostic.toString();
                         android.util.Log.e("RahulVideoExporter", diagnostic.toString(), exception);
