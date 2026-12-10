@@ -124,6 +124,7 @@ public class Media3ExportPlugin extends Plugin {
                         } catch (Exception e) {
                             job.state = "error";
                             job.error = "Gallery save failed: " + e.getMessage();
+                            deletePartialOutput(job);
                             ExportForegroundService.stop(getContext());
                         }
                     }
@@ -132,6 +133,7 @@ public class Media3ExportPlugin extends Plugin {
                     public void onError(Composition composition, ExportResult result, ExportException exception) {
                         job.state = "error";
                         job.error = exception.getMessage() == null ? "Media3 export failed" : exception.getMessage();
+                        deletePartialOutput(job);
                         ExportForegroundService.stop(getContext());
                     }
                 })
@@ -299,6 +301,7 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                         } catch (Exception e) {
                             job.state = "error";
                             job.error = "Gallery save failed: " + e.getMessage();
+                            deletePartialOutput(job);
                         } finally {
                             cleanupInputs(job);
                             ExportForegroundService.stop(getContext());
@@ -309,6 +312,7 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
                     public void onError(Composition failedComposition, ExportResult result, ExportException exception) {
                         job.state = "error";
                         job.error = exception.getMessage() == null ? "Timeline export failed" : exception.getMessage();
+                        deletePartialOutput(job);
                         cleanupInputs(job);
                         ExportForegroundService.stop(getContext());
                     }
@@ -510,6 +514,13 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
 
     private static Effects audioGainEffects(float gain) {
         return new Effects(Collections.singletonList(createGainProcessor(gain)), Collections.emptyList());
+    }
+
+    private static void deletePartialOutput(Job job) {
+        if (job != null && job.output != null && job.output.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            job.output.delete();
+        }
     }
 
     private static void cleanupInputs(Job job) {
