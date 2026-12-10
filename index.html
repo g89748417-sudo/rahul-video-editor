@@ -500,9 +500,7 @@ async function stageNativeAsset(assetId,store,staged){
 }
 async function exportNativeTimeline(){
  if(!S.clips.length)return toast('Add a video first');
- if(S.imgs.length)return toast('Native export stage does not yet support image overlays. Remove overlays before exporting.');
- const transformed=S.clips.some(c=>{const q=c.cr;return q&&(q.mode!=='fit'||Math.abs((q.z||1)-1)>.001||Math.abs((q.x==null?.5:q.x)-.5)>.001||Math.abs((q.y==null?.5:q.y)-.5)>.001)});
- if(transformed)return toast('Native crop/zoom export is still being added. Reset crop/zoom before this test.');
+
  const Store=nplug('MediaAssetStore'),Export=nplug('Media3Export');
  if(!Store||!Export)return toast('Native export plugins are missing from this APK. Rebuild the Android app.');
  pause();refresh();
@@ -515,11 +513,12 @@ async function exportNativeTimeline(){
   const ids=[];
   S.clips.forEach(c=>{if(!ids.includes(c.m))ids.push(c.m)});
   S.mus.forEach(track=>track.forEach(a=>{if(!ids.includes(a.m))ids.push(a.m)}));
+  S.imgs.forEach(i=>{if(!ids.includes(i.m))ids.push(i.m)});
   for(let i=0;i<ids.length;i++){
    $('#en').textContent='Preparing original media '+(i+1)+' of '+ids.length+'…';
    paths.set(ids[i],await stageNativeAsset(ids[i],Store,staged));
   }
-  const clips=L.map(r=>({path:paths.get(r.c.m),startMs:Math.round(r.c.in*1000),endMs:Math.round(r.c.out*1000),durationMs:Math.round(r.d*1000),volume:r.c.vol==null?100:r.c.vol,speed:r.c.sp}));
+  const clips=L.map(r=>({path:paths.get(r.c.m),startMs:Math.round(r.c.in*1000),endMs:Math.round(r.c.out*1000),durationMs:Math.round(r.d*1000),volume:r.c.vol==null?100:r.c.vol,speed:r.c.sp,crop:{mode:(r.c.cr&&r.c.cr.mode)||'fit',zoom:(r.c.cr&&r.c.cr.z)||1,x:(r.c.cr&&r.c.cr.x==null)?.5:(r.c.cr&&r.c.cr.x)||.5,y:(r.c.cr&&r.c.cr.y==null)?.5:(r.c.cr&&r.c.cr.y)||.5},overlays:S.imgs.filter(i=>i.st<r.st+r.d&&i.st+i.len>r.st).map(i=>({path:paths.get(i.m),startMs:Math.max(0,Math.round((i.st-r.st)*1000)),endMs:Math.max(0,Math.round((Math.min(i.st+i.len,r.st+r.d)-r.st)*1000)),x:i.x,y:i.y,width:i.w}))}));
   const audioTracks=S.mus.map(track=>track.map(a=>({path:paths.get(a.m),timelineStartMs:Math.round(a.st*1000),sourceStartMs:Math.round(a.in*1000),sourceEndMs:Math.round((a.in+a.len)*1000)})));
   const result=await pcall(Export,'startTimeline',{clips,audioTracks,trackVolumes:[S.vol[1],S.vol[2]]});
   nativeJobId=result.id;started=true;
