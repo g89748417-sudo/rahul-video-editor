@@ -43,6 +43,7 @@ import androidx.media3.effect.StaticOverlaySettings;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Map;
 import java.util.ArrayList;
