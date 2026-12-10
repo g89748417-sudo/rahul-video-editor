@@ -35,5 +35,19 @@
 5. **Staging latency and storage.** Measure bytes, copy duration, and free-space failures. Repeatedly copying every asset can make preparation slow; any cache/reuse optimization must preserve source integrity and safe cleanup.
 6. **Job lifecycle.** Test cancel during staging, cancel during rendering, activity background/foreground, plugin/activity destruction, and cleanup after native errors. Do not delete staged files while Transformer may still be reading them.
 
+## Implemented diagnostic instrumentation
+
+The planning branch now logs structured Android Logcat events under the tag `RahulVideoExporter`:
+
+- Per-video-clip source byte size, source trim, calculated timeline start, output duration, and speed configuration.
+- Per-music-clip lane, timeline offset, source trim, effective duration, and gain.
+- Validated request totals: clip count, audio sequence count, unique staged input count, total staged bytes, timeline duration, and H.264/AAC 1280×720 output profile.
+- Job start, completion (including output byte size), failure context, and cancellation progress.
+- Existing Media3 error code/name, cause, and internal trace remain included on render failures.
+
+The native request now rejects any video clip whose calculated output duration is zero or negative instead of silently building a zero-duration segment.
+
+New source-level regression checks cover these diagnostics and the duration guard. These checks verify source invariants only; they do not establish that Android compilation or real media rendering succeeds. No APK build or physical-device export test has been run for these changes.
+
 ## Next implementation task
 Add deterministic, testable export-request validation and diagnostics before attempting a risky exporter rewrite. Record a job's asset count/bytes, clip timing, speed parameters, audio sequence timing, output profile, and lifecycle transitions. Then use real-device export samples to isolate the 7002 timeout.
