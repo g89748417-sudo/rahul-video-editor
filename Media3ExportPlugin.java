@@ -134,10 +134,8 @@ public class Media3ExportPlugin extends Plugin {
     }
 
     /**
-     * Native multi-clip timeline export. Clips are concatenated in the exact
-     * order supplied by the editor, with source trim points preserved.
-     * This first timeline milestone intentionally leaves music overlays,
-     * image overlays and speed ramps for later tested stages.
+     * Native multi-clip timeline export. Clips are concatenated in order with
+     * source trims, clip volume and two independent music sequences.
      */
     @PluginMethod
     @OptIn(markerClass = UnstableApi.class)
@@ -263,6 +261,7 @@ List<EditedMediaItemSequence> sequences = new ArrayList<>();
                             job.error = "Gallery save failed: " + e.getMessage();
                         } finally {
                             cleanupInputs(job);
+                            ExportForegroundService.stop(getContext());
                         }
                     }
 
