@@ -201,21 +201,35 @@ async function startNativeTimelineTest(){
  const store=nplug('MediaAssetStore');
  if(!api)throw new Error('Native Media3 exporter is unavailable in this build');
  pause();refresh();
- const staged=new Map(),clips=[];
+ const staged=new Map(),clips=[],audioTracks=[[],[]];
+ const stageMedia=async(mediaId,label)=>{
+  let path=staged.get(mediaId);
+  if(path)return path;
+  const asset=draftAssets.get(mediaId)||media[mediaId];
+  const blob=asset?.blob||asset?.file;
+  if(!blob)throw new Error('Original file for '+label+' is unavailable. Re-add that source file.');
+  const saved=await stageNativeAsset(blob,asset.name||'audio.bin');
+  path=saved.path;staged.set(mediaId,path);return path;
+ };
  try{
   for(let index=0;index<S.clips.length;index++){
    const c=S.clips[index];
-   let path=staged.get(c.m);
-   if(!path){
-    const asset=draftAssets.get(c.m)||media[c.m];
-    const blob=asset?.blob||asset?.file;
-    if(!blob)throw new Error('Original file for clip '+(index+1)+' is unavailable. Re-add that source file.');
-    const saved=await stageNativeAsset(blob,asset.name||('clip_'+(index+1)+'.mp4'));
-    path=saved.path;staged.set(c.m,path);
-   }
+   const path=await stageMedia(c.m,'video clip '+(index+1));
    clips.push({path,startMs:Math.max(0,Math.round(c.in*1000)),endMs:Math.max(0,Math.round(c.out*1000))});
   }
-  return await pcall(api,'startTimeline',{clips});
+  for(let trackIndex=0;trackIndex<2;trackIndex++){
+   for(let index=0;index<S.mus[trackIndex].length;index++){
+    const item=S.mus[trackIndex][index];
+    const path=await stageMedia(item.m,'music '+(trackIndex+1)+' clip '+(index+1));
+    audioTracks[trackIndex].push({
+     path,
+     timelineStartMs:Math.max(0,Math.round(item.st*1000)),
+     sourceStartMs:Math.max(0,Math.round(item.in*1000)),
+     sourceEndMs:Math.max(0,Math.round((item.in+item.len)*1000))
+    });
+   }
+  }
+  return await pcall(api,'startTimeline',{clips,audioTracks,trackVolumes:[S.vol[1],S.vol[2]]});
  }catch(error){
   for(const path of staged.values())try{await pcall(store,'delete',{path})}catch(_){}
   throw error;
