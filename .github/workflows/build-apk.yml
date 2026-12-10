@@ -82,6 +82,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/java/com/rahul/videoeditor
           cp GallerySaverPlugin.java android/app/src/main/java/com/rahul/videoeditor/GallerySaverPlugin.java
+          cp MediaAssetStorePlugin.java android/app/src/main/java/com/rahul/videoeditor/MediaAssetStorePlugin.java
           cp MainActivity.java android/app/src/main/java/com/rahul/videoeditor/MainActivity.java
           python3 - <<'PYCODE'
           from pathlib import Path
