@@ -235,25 +235,28 @@ async function startNativeTimelineExport(){
   throw error;
  }
 }
-function nativeTimelineCompatible(){
- if(!NATIVE||!S.clips.length)return false;
- // Only send edits the native renderer can reproduce exactly. Image overlays,
- // crop/zoom, and speed effects remain on the legacy renderer for now.
- if(S.imgs.length)return false;
- if(S.clips.some(c=>{
-  if(!c.sp||c.sp.mode!=='c'||Math.abs((c.sp.c||1)-1)>0.0001)return true;
+function nativeTimelineIncompatibilityReason(){
+ if(!NATIVE)return 'This is not an Android native build.';
+ if(!S.clips.length)return 'Add at least one video clip.';
+ if(S.imgs.length)return 'Image overlays are not yet supported by native rendering.';
+ for(let i=0;i<S.clips.length;i++){
+  const c=S.clips[i];
+  if(!c.sp||c.sp.mode!=='c'||Math.abs((c.sp.c||1)-1)>0.0001)return 'Speed effects are not yet supported by native rendering (clip '+(i+1)+').';
   const cr=c.cr||{mode:'fit',z:1,x:.5,y:.5};
-  return cr.mode!=='fit'||Math.abs((cr.z??1)-1)>0.0001||
-   Math.abs((cr.x??.5)-.5)>0.0001||Math.abs((cr.y??.5)-.5)>0.0001;
- }))return false;
- for(const track of S.mus){
-  const ordered=[...track].sort((a,b)=>a.st-b.st);
+  if(cr.mode!=='fit'||Math.abs((cr.z??1)-1)>0.0001||
+   Math.abs((cr.x??.5)-.5)>0.0001||Math.abs((cr.y??.5)-.5)>0.0001)
+   return 'Crop or zoom edits are not yet supported by native rendering (clip '+(i+1)+').';
+ }
+ for(let trackIndex=0;trackIndex<S.mus.length;trackIndex++){
+  const ordered=[...S.mus[trackIndex]].sort((a,b)=>a.st-b.st);
   for(let i=1;i<ordered.length;i++){
-   if(ordered[i].st<ordered[i-1].st+ordered[i-1].len-0.001)return false;
+   if(ordered[i].st<ordered[i-1].st+ordered[i-1].len-0.001)
+    return 'Overlapping music clips on music track '+(trackIndex+1)+' are not yet supported. Use the other music track for the overlapping clip.';
   }
  }
- return true;
+ return null;
 }
+function nativeTimelineCompatible(){return nativeTimelineIncompatibilityReason()===null;}
 let nativeJobId=null,nativeCancelRequested=false;
 async function runNativeTimelineSave(){
  const api=nplug('Media3Export');
@@ -768,7 +771,11 @@ let tRec=0,tEnd=0;
 let rec,chunks;
 async function exportVideo(){
  if(!S.clips.length)return toast('Add a video first');
- if(nativeTimelineCompatible())return runNativeTimelineSave();
+ if(NATIVE){
+  const reason=nativeTimelineIncompatibilityReason();
+  if(reason){toast('Native export needs an update: '+reason);return}
+  return runNativeTimelineSave();
+ }
  if(!window.MediaRecorder||!cv.captureStream)return toast('This browser cannot export video. Try Chrome, Edge or Firefox.');
  initAudio();await ac.resume();pause();refresh();
  const mime=['video/mp4;codecs=avc1,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
