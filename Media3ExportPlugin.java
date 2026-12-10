@@ -1,6 +1,9 @@
 package com.rahul.videoeditor;
 
 import android.content.ContentValues;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Build;
@@ -17,6 +20,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.C;
+import androidx.media3.common.Effect;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.audio.GainProcessor;
 import androidx.media3.common.audio.SpeedProvider;
@@ -29,6 +33,12 @@ import androidx.media3.transformer.ExportResult;
 import androidx.media3.transformer.ProgressHolder;
 import androidx.media3.transformer.Transformer;
 import androidx.media3.transformer.Composition;
+import androidx.media3.effect.BitmapOverlay;
+import androidx.media3.effect.Crop;
+import androidx.media3.effect.OverlayEffect;
+import androidx.media3.effect.OverlaySettings;
+import androidx.media3.effect.Presentation;
+import androidx.media3.effect.StaticOverlaySettings;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -59,6 +69,7 @@ public class Media3ExportPlugin extends Plugin {
         volatile String galleryUri = "";
         volatile int progress = 0;
         final List<File> inputs = new ArrayList<>();
+        final List<Bitmap> overlayBitmaps = new ArrayList<>();
     }
 
     @PluginMethod
@@ -170,6 +181,7 @@ public class Media3ExportPlugin extends Plugin {
                 long startMs = Math.max(0L, clip.optLong("startMs", 0L));
                 long endMs = clip.optLong("endMs", -1L);
                 long outputDurationMs = Math.max(0L, clip.optLong("durationMs", endMs > startMs ? endMs - startMs : 0L));
+                long clipTimelineStartMs = videoDurationMs;
                 if (outputDurationMs > 0L) videoDurationMs += outputDurationMs;
                 MediaItem.Builder itemBuilder = new MediaItem.Builder().setUri(Uri.fromFile(source));
                 if (endMs > startMs) {
@@ -181,8 +193,9 @@ public class Media3ExportPlugin extends Plugin {
                 }
                 int clipVolumePercent = clip.optInt("volume", 100);
                 float clipGain = Math.max(0, Math.min(100, clipVolumePercent)) / 100f;
+                List<Effect> videoEffects = buildVideoEffects(source, clip, allowed, job);
                 EditedMediaItem.Builder editedBuilder = new EditedMediaItem.Builder(itemBuilder.build())
-                    .setEffects(audioGainEffects(clipGain));
+                    .setEffects(new Effects(Collections.singletonList(createGainProcessor(clipGain)), videoEffects));
                 JSONObject speed = clip.optJSONObject("speed");
                 if (speed != null) editedBuilder.setSpeed(createSpeedProvider(speed, startMs));
                 items.add(editedBuilder.build());
@@ -293,6 +306,114 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
         }
     }
 
+    private static List<Effect> buildVideoEffects(File source, JSONObject clip, File allowed, Job job) throws Exception {
+        List<Effect> effects = new ArrayList<>();
+        JSONObject crop = clip.optJSONObject("crop");
+        float zoom = crop == null ? 1f : clamp((float) crop.optDouble("zoom", 1.0), 1f, 4f);
+        float x = crop == null ? 0.5f : clamp((float) crop.optDouble("x", 0.5), 0f, 1f);
+        float y = crop == null ? 0.5f : clamp((float) crop.optDouble("y", 0.5), 0f, 1f);
+        String mode = crop == null ? "fit" : crop.optString("mode", "fit");
+
+        int width = 1280;
+        int height = 720;
+        int sourceWidth = 0;
+        int sourceHeight = 0;
+        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+        try {
+            retriever.setDataSource(source.getAbsolutePath());
+            sourceWidth = parseMetadataInt(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            sourceHeight = parseMetadataInt(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            int rotation = parseMetadataInt(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+            if (rotation == 90 || rotation == 270) {
+                int swap = sourceWidth; sourceWidth = sourceHeight; sourceHeight = swap;
+            }
+        } finally {
+            try { retriever.release(); } catch (Exception ignored) {}
+        }
+        if (sourceWidth > 0 && sourceHeight > 0) {
+            float baseScale = "fill".equals(mode)
+                ? Math.max(width / (float) sourceWidth, height / (float) sourceHeight)
+                : Math.min(width / (float) sourceWidth, height / (float) sourceHeight);
+            float visibleX = Math.min(1f, width / (sourceWidth * baseScale * zoom));
+            float visibleY = Math.min(1f, height / (sourceHeight * baseScale * zoom));
+            if (visibleX < 0.999f || visibleY < 0.999f) {
+                float left = -1f + 2f * (1f - visibleX) * x;
+                float right = left + 2f * visibleX;
+                float top = 1f - 2f * (1f - visibleY) * y;
+                float bottom = top - 2f * visibleY;
+                effects.add(new Crop(left, right, bottom, top));
+            }
+        }
+        effects.add(Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT));
+
+        JSONArray overlays = clip.optJSONArray("overlays");
+        if (overlays != null && overlays.length() > 0) {
+            List<BitmapOverlay> bitmapOverlays = new ArrayList<>();
+            for (int i = 0; i < overlays.length(); i++) {
+                JSONObject overlay = overlays.getJSONObject(i);
+                String path = overlay.optString("path", "");
+                if (path.isEmpty()) throw new IllegalArgumentException("Image overlay has no staged source");
+                File imageFile = new File(path).getCanonicalFile();
+                if (!imageFile.getPath().startsWith(allowed.getPath() + File.separator) || !imageFile.isFile()) {
+                    throw new IllegalArgumentException("Image overlay source is not staged");
+                }
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(imageFile.getAbsolutePath(), bounds);
+                int sample = 1;
+                while (Math.max(bounds.outWidth / sample, bounds.outHeight / sample) > 2048) sample *= 2;
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inSampleSize = sample;
+                options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath(), options);
+                if (bitmap == null) throw new IllegalArgumentException("Could not decode image overlay");
+                job.overlayBitmaps.add(bitmap);
+                if (!job.inputs.contains(imageFile)) job.inputs.add(imageFile);
+
+                final long showStartUs = Math.max(0L, overlay.optLong("startMs", 0L)) * 1000L;
+                final long showEndUs = Math.max(showStartUs, overlay.optLong("endMs", 0L) * 1000L);
+                final float anchorX = 2f * clamp((float) overlay.optDouble("x", 0.5), 0f, 1f) - 1f;
+                final float anchorY = 1f - 2f * clamp((float) overlay.optDouble("y", 0.5), 0f, 1f);
+                final float overlayWidth = clamp((float) overlay.optDouble("width", 0.3), 0.01f, 1f);
+                final float overlayHeight = overlayWidth * bitmap.getHeight() / (float) bitmap.getWidth() * (1280f / 720f);
+                final StaticOverlaySettings visibleSettings = new StaticOverlaySettings.Builder()
+                    .setBackgroundFrameAnchor(anchorX, anchorY)
+                    .setScale(overlayWidth, overlayHeight)
+                    .build();
+                final StaticOverlaySettings hiddenSettings = new StaticOverlaySettings.Builder()
+                    .setAlphaScale(0f).build();
+                bitmapOverlays.add(new BitmapOverlay() {
+                    @Override public Bitmap getBitmap(long presentationTimeUs) { return bitmap; }
+                    @Override public OverlaySettings getOverlaySettings(long presentationTimeUs) {
+                        return presentationTimeUs >= showStartUs && presentationTimeUs < showEndUs
+                            ? visibleSettings : hiddenSettings;
+                    }
+                });
+            }
+            if (!bitmapOverlays.isEmpty()) effects.add(new OverlayEffect(bitmapOverlays));
+        }
+        return effects;
+    }
+
+    private static int parseMetadataInt(String value) {
+        try { return value == null ? 0 : Integer.parseInt(value); }
+        catch (NumberFormatException ignored) { return 0; }
+    }
+
+    private static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static GainProcessor createGainProcessor(float gain) {
+        GainProcessor.GainProvider provider = new GainProcessor.GainProvider() {
+            @Override public float getGainFactorAtSamplePosition(long samplePosition, int sampleRate) { return gain; }
+            @Override public long isUnityUntil(long samplePosition, int sampleRate) {
+                return gain >= 0.9999f ? C.TIME_END_OF_SOURCE : C.TIME_UNSET;
+            }
+        };
+        return new GainProcessor(provider);
+    }
+
     private static SpeedProvider createSpeedProvider(JSONObject speed, long sourceStartMs) {
         final String mode = speed.optString("mode", "c");
         final float constant = Math.max(0.0625f, Math.min(16f, (float) speed.optDouble("c", 1.0)));
@@ -330,18 +451,14 @@ if (videoDurationMs <= 0L) throw new IllegalArgumentException("Could not determi
     }
 
     private static Effects audioGainEffects(float gain) {
-        GainProcessor.GainProvider provider = new GainProcessor.GainProvider() {
-            @Override public float getGainFactorAtSamplePosition(long samplePosition, int sampleRate) {
-                return gain;
-            }
-            @Override public long isUnityUntil(long samplePosition, int sampleRate) {
-                return gain >= 0.9999f ? C.TIME_END_OF_SOURCE : C.TIME_UNSET;
-            }
-        };
-        return new Effects(Collections.singletonList(new GainProcessor(provider)), Collections.emptyList());
+        return new Effects(Collections.singletonList(createGainProcessor(gain)), Collections.emptyList());
     }
 
     private static void cleanupInputs(Job job) {
+        for (Bitmap bitmap : job.overlayBitmaps) {
+            if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
+        }
+        job.overlayBitmaps.clear();
         for (File input : job.inputs) {
             //noinspection ResultOfMethodCallIgnored
             input.delete();
