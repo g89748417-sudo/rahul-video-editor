@@ -16,10 +16,13 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.C;
 import androidx.media3.common.MimeTypes;
+import androidx.media3.common.audio.GainProcessor;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.transformer.EditedMediaItem;
 import androidx.media3.transformer.EditedMediaItemSequence;
+import androidx.media3.transformer.Effects;
 import androidx.media3.transformer.ExportException;
 import androidx.media3.transformer.ExportResult;
 import androidx.media3.transformer.ProgressHolder;
@@ -31,6 +34,7 @@ import java.io.FileInputStream;
 import java.io.OutputStream;
 import java.util.Map;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -172,8 +176,66 @@ public class Media3ExportPlugin extends Plugin {
                 if (!job.inputs.contains(source)) job.inputs.add(source);
             }
 
-            EditedMediaItemSequence sequence = EditedMediaItemSequence.withAudioAndVideoFrom(items);
-            Composition composition = new Composition.Builder(sequence).build();
+List<EditedMediaItemSequence> sequences = new ArrayList<>();
+            sequences.add(EditedMediaItemSequence.withAudioAndVideoFrom(items));
+
+            // Two independent audio-only sequences are mixed with the video sequence.
+            JSONArray audioTracks = call.getData().optJSONArray("audioTracks");
+            JSONArray trackVolumes = call.getData().optJSONArray("trackVolumes");
+            if (audioTracks != null) {
+                for (int trackIndex = 0; trackIndex < Math.min(2, audioTracks.length()); trackIndex++) {
+                    JSONArray audioClips = audioTracks.optJSONArray(trackIndex);
+                    if (audioClips == null || audioClips.length() == 0) continue;
+                    int volumePercent = trackVolumes == null ? 100 : trackVolumes.optInt(trackIndex, 100);
+                    final float gain = Math.max(0, Math.min(100, volumePercent)) / 100f;
+                    EditedMediaItemSequence.Builder audioSequence =
+                        new EditedMediaItemSequence.Builder(Collections.singleton(C.TRACK_TYPE_AUDIO));
+                    long cursorMs = 0L;
+                    List<JSONObject> sortedAudio = new ArrayList<>();
+                    for (int audioIndex = 0; audioIndex < audioClips.length(); audioIndex++) {
+                        sortedAudio.add(audioClips.getJSONObject(audioIndex));
+                    }
+                    Collections.sort(sortedAudio, (a, b) ->
+                        Long.compare(a.optLong("timelineStartMs", 0L), b.optLong("timelineStartMs", 0L)));
+                    for (int audioIndex = 0; audioIndex < sortedAudio.size(); audioIndex++) {
+                        JSONObject audio = sortedAudio.get(audioIndex);
+                        String audioPath = audio.optString("path", "");
+                        if (audioPath.isEmpty()) throw new IllegalArgumentException("Music clip has no staged source");
+                        File audioSource = new File(audioPath).getCanonicalFile();
+                        if (!audioSource.getPath().startsWith(allowed.getPath() + File.separator) || !audioSource.isFile()) {
+                            throw new IllegalArgumentException("Music source is not a staged media file");
+                        }
+                        long timelineStartMs = Math.max(0L, audio.optLong("timelineStartMs", 0L));
+                        long sourceStartMs = Math.max(0L, audio.optLong("sourceStartMs", 0L));
+                        long sourceEndMs = audio.optLong("sourceEndMs", -1L);
+                        if (sourceEndMs <= sourceStartMs) throw new IllegalArgumentException("Music clip has an invalid trim range");
+                        if (timelineStartMs < cursorMs) {
+                            throw new IllegalArgumentException("Music clips overlap on track " + (trackIndex + 1) +
+                                ". Place overlapping music on the other music track.");
+                        }
+                        if (timelineStartMs > cursorMs) audioSequence.addGap((timelineStartMs - cursorMs) * 1000L);
+                        MediaItem audioItem = new MediaItem.Builder()
+                            .setUri(Uri.fromFile(audioSource))
+                            .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
+                                .setStartPositionMs(sourceStartMs).setEndPositionMs(sourceEndMs).build())
+                            .build();
+                        GainProcessor.GainProvider provider = new GainProcessor.GainProvider() {
+                            @Override public float getGainFactorAtSamplePosition(long samplePosition, int sampleRate) {
+                                return gain;
+                            }
+                            @Override public long isUnityUntil(long samplePosition, int sampleRate) {
+                                return gain >= 0.9999f ? C.TIME_END_OF_SOURCE : C.TIME_UNSET;
+                            }
+                        };
+                        Effects effects = new Effects(Collections.singletonList(new GainProcessor(provider)), Collections.emptyList());
+                        audioSequence.addItem(new EditedMediaItem.Builder(audioItem).setEffects(effects).build());
+                        cursorMs = timelineStartMs + sourceEndMs - sourceStartMs;
+                        if (!job.inputs.contains(audioSource)) job.inputs.add(audioSource);
+                    }
+                    sequences.add(audioSequence.build());
+                }
+            }
+            Composition composition = new Composition.Builder(sequences).build();
 
             File outDir = new File(getContext().getCacheDir(), "rahul-export-output");
             if (!outDir.exists() && !outDir.mkdirs()) throw new IllegalStateException("Cannot create export folder");
@@ -255,6 +317,7 @@ public class Media3ExportPlugin extends Plugin {
         if (job != null && "running".equals(job.state)) {
             job.transformer.cancel();
             job.state = "cancelled";
+            cleanupInputs(job);
             if (job.output != null) job.output.delete();
         }
         call.resolve();
