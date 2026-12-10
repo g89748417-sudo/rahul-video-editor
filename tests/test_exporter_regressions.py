@@ -58,5 +58,48 @@ class ExporterRegressionTests(unittest.TestCase):
         self.assertIn('job.progress = 100;', SOURCE)
 
 
+    def test_single_clip_export_requires_staged_readable_file(self):
+        self.assertIn('Source must be a staged media file', SOURCE)
+        self.assertIn('Staged source is empty or unreadable', SOURCE)
+        self.assertIn('Missing staged source path', SOURCE)
+
+    def test_music_sources_are_confined_to_staging(self):
+        self.assertIn('audioSource.getPath().startsWith(allowed.getPath() + File.separator)', SOURCE)
+        self.assertIn('Music source is missing, empty, or unreadable', SOURCE)
+
+    def test_music_trim_range_is_validated(self):
+        self.assertIn('sourceEndMs <= sourceStartMs', SOURCE)
+        self.assertIn('Music clip has an invalid trim range', SOURCE)
+
+    def test_music_volume_is_clamped(self):
+        self.assertIn('Math.max(0, Math.min(100, volumePercent)) / 100f', SOURCE)
+
+    def test_clip_volume_is_clamped(self):
+        self.assertIn('Math.max(0, Math.min(100, clipVolumePercent)) / 100f', SOURCE)
+
+    def test_speed_values_are_bounded(self):
+        self.assertIn('Math.min(16f', SOURCE)
+        self.assertIn('Math.max(0.0625f', SOURCE)
+
+    def test_speed_ramp_has_smooth_interpolation(self):
+        self.assertIn('x * x * (3.0f - 2.0f * x)', SOURCE)
+        self.assertIn('getNextSpeedChangeTimeUs', SOURCE)
+
+    def test_overlay_bitmap_decode_is_checked(self):
+        self.assertIn('if (bitmap == null) throw new IllegalArgumentException("Could not decode image overlay")', SOURCE)
+
+    def test_overlay_bitmap_size_is_downsampled(self):
+        self.assertIn('> 2048) sample *= 2', SOURCE)
+
+    def test_gallery_failure_removes_incomplete_media_entry(self):
+        self.assertIn('context.getContentResolver().delete(uri, null, null)', SOURCE)
+
+    def test_gallery_output_is_marked_ready_after_copy(self):
+        self.assertIn('MediaStore.Video.Media.IS_PENDING, 0', SOURCE)
+
+    def test_cancel_only_affects_running_job(self):
+        self.assertIn('job != null && "running".equals(job.state)', SOURCE)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
