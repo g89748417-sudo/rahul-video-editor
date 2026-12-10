@@ -474,6 +474,79 @@ const doSplit=()=>{
 };
 const doDelete=()=>{if(!sel)return toast('Tap a clip first');
  act(()=>{const k=sel.t,f=x=>x.id!==sel.id;if(k==='v')S.clips=S.clips.filter(f);else if(k==='i')S.imgs=S.imgs.filter(f);else S.mus[+k[1]]=S.mus[+k[1]].filter(f);sel=null})};
+/* ---------- native Android timeline export ---------- */
+let nativeJobId=null;
+const nativeDelay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function stageNativeAsset(assetId,store,staged){
+ const m=media[assetId],saved=draftAssets.get(assetId);
+ const blob=(m&&m.file)||(saved&&saved.blob);
+ if(!blob)throw new Error('Original media is missing: '+assetId);
+ const P=store,CH=1<<20;
+ const safeName=((m&&m.name)||('media_'+assetId)).replace(/[^A-Za-z0-9._-]/g,'_');
+ const begin=await pcall(P,'begin',{fileName:safeName});
+ const sid=begin.id;
+ try{
+  for(let offset=0;offset<blob.size;offset+=CH){
+   const data=await b64(blob.slice(offset,offset+CH));
+   await pcall(P,'append',{id:sid,data});
+  }
+  const done=await pcall(P,'finish',{id:sid});
+  staged.push(done.path);
+  return done.path;
+ }catch(err){
+  await pcall(P,'abort',{id:sid}).catch(()=>{});
+  throw err;
+ }
+}
+async function exportNativeTimeline(){
+ if(!S.clips.length)return toast('Add a video first');
+ if(S.imgs.length)return toast('Native export stage does not yet support image overlays. Remove overlays before exporting.');
+ const transformed=S.clips.some(c=>{const q=c.cr;return q&&(q.mode!=='fit'||Math.abs((q.z||1)-1)>.001||Math.abs((q.x==null?.5:q.x)-.5)>.001||Math.abs((q.y==null?.5:q.y)-.5)>.001)});
+ if(transformed)return toast('Native crop/zoom export is still being added. Reset crop/zoom before this test.');
+ const Store=nplug('MediaAssetStore'),Export=nplug('Media3Export');
+ if(!Store||!Export)return toast('Native export plugins are missing from this APK. Rebuild the Android app.');
+ pause();refresh();
+ $('#exp').hidden=false;$('#et').textContent='Preparing native export…';
+ $('#en').textContent='Copying original media into Android storage. You can leave the app after rendering starts.';
+ $('#pg').value=0;$('#dl').hidden=true;$('#ec').textContent='Cancel';
+ keepAwake(true);
+ const staged=[],paths=new Map();let started=false;
+ try{
+  const ids=[];
+  S.clips.forEach(c=>{if(!ids.includes(c.m))ids.push(c.m)});
+  S.mus.forEach(track=>track.forEach(a=>{if(!ids.includes(a.m))ids.push(a.m)}));
+  for(let i=0;i<ids.length;i++){
+   $('#en').textContent='Preparing original media '+(i+1)+' of '+ids.length+'…';
+   paths.set(ids[i],await stageNativeAsset(ids[i],Store,staged));
+  }
+  const clips=L.map(r=>({path:paths.get(r.c.m),startMs:Math.round(r.c.in*1000),endMs:Math.round(r.c.out*1000),durationMs:Math.round(r.d*1000),volume:r.c.vol==null?100:r.c.vol,speed:r.c.sp}));
+  const audioTracks=S.mus.map(track=>track.map(a=>({path:paths.get(a.m),timelineStartMs:Math.round(a.st*1000),sourceStartMs:Math.round(a.in*1000),sourceEndMs:Math.round((a.in+a.len)*1000)})));
+  const result=await pcall(Export,'startTimeline',{clips,audioTracks,trackVolumes:[S.vol[1],S.vol[2]]});
+  nativeJobId=result.id;started=true;
+  $('#et').textContent='Rendering with Android Media3…';
+  $('#en').textContent='Native export is running. It does not record the preview.';
+  while(nativeJobId){
+   await nativeDelay(650);
+   const status=await pcall(Export,'status',{id:nativeJobId});
+   $('#pg').value=Math.max(0,Math.min(1,(status.progress||0)/100));
+   if(status.state==='completed'){
+    $('#pg').value=1;$('#et').textContent='Video saved to Gallery';
+    $('#en').textContent='Movies/Rahul Video Editor · Native Media3 export';
+    break;
+   }
+   if(status.state==='error')throw new Error(status.error||'Native Media3 export failed');
+   if(status.state==='cancelled')throw new Error('Export cancelled');
+  }
+ }catch(err){
+  $('#et').textContent='Native export could not finish';
+  $('#en').textContent=(err&&err.message)||'Unknown native export error';
+  if(!started){
+   for(const path of staged)await pcall(Store,'delete',{path}).catch(()=>{});
+  }
+ }finally{
+  nativeJobId=null;keepAwake(false);$('#ec').textContent='Close';
+ }
+}
 /* ---------- export (real-time recording of the same playback) ---------- */
 /* ---------- write real duration into the exported file (MediaRecorder leaves it empty/wrong) ---------- */
  function fixMp4(buf,dur){const dv=new DataView(buf),u=new Uint8Array(buf),n=buf.byteLength;let ts=1000;
@@ -574,6 +647,7 @@ async function remuxMp4(blob){
 let tRec=0,tEnd=0;
 let rec,chunks;
 async function exportVideo(){
+ if(NATIVE)return exportNativeTimeline();
  if(!S.clips.length)return toast('Add a video first');
  if(!window.MediaRecorder||!cv.captureStream)return toast('This browser cannot export video. Try Chrome, Edge or Firefox.');
  initAudio();await ac.resume();pause();refresh();
@@ -600,7 +674,7 @@ async function exportVideo(){
  keepAwake(true);spk.gain.value=0;exporting=true;cancelled=false;T=0;sync();draw();tRec=performance.now();rec.start(500);setTimeout(play,500)}
 function finishExport(){tEnd=performance.now();exporting=false;if(ac)spk.gain.value=1;if(playing)pause();if(rec&&rec.state!=='inactive')rec.stop()}
 $('#save').onclick=exportVideo;
-$('#ec').onclick=()=>{if(saving){gsAbort=true;return}if(exporting){cancelled=true;finishExport()}$('#exp').hidden=true};
+$('#ec').onclick=()=>{if(nativeJobId){const id0=nativeJobId;nativeJobId=null;const E=nplug('Media3Export');if(E)pcall(E,'cancel',{id:id0}).catch(()=>{});$('#et').textContent='Cancelling native export…';return}if(saving){gsAbort=true;return}if(exporting){cancelled=true;finishExport()}$('#exp').hidden=true};
 /* ---------- fullscreen preview ---------- */
 let fs=false,seeking=false,hideT;
 function showCtl(){const c=$('#fsc');c.classList.remove('hide');clearTimeout(hideT);if(playing&&!seeking)hideT=setTimeout(()=>c.classList.add('hide'),3000)}
