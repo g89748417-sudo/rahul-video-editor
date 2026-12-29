@@ -356,6 +356,20 @@ function panel(){
 function vSpeed(c,b){const p=c.sp,tabs=el('div','tabs');
  [['c','Constant speed'],['r','Speed ramp']].forEach(([m,n])=>{const x=el('button','b'+(p.mode===m?' on':''),n);
   x.onclick=()=>act(()=>{p.mode=m;if(m==='r'){const Ln=c.out-c.in;if(!(p.b>p.a)){p.a=c.in+Ln*.25;p.b=c.in+Ln*.75}if(p.c!==1)p.t=p.c;p.s0=1;p.s1=1}});tabs.append(x)});b.append(tabs);
+ const bulk=el('div','bulk-speed');bulk.append(el('div','sep'),el('b','','Bulk Scene Speed Match'),el('p','mu','Add all video clips to the timeline first. Paste one ending timestamp per clip, in timeline order, separated by spaces or new lines. The first clip starts at 00:00.'));
+ const ta=el('textarea');ta.placeholder='00:12.3 00:22.4 00:34.0 00:43.8';ta.spellcheck=false;ta.setAttribute('aria-label','Paste one end timestamp for each video clip');
+ const status=el('p','bulk-status');status.setAttribute('aria-live','polite');
+ const apply=el('button','b','Apply to all clips');
+ const parseEnd=v=>{const z=/^(?:\d+(?:\.\d+)?|\d+:[0-5]?\d(?:\.\d+)?|\d+:[0-5]?\d:[0-5]?\d(?:\.\d+)?)$/.test(v);if(!z)return NaN;return pt(v)};
+ apply.onclick=()=>{const tokens=ta.value.trim().split(/\s+/).filter(Boolean);if(!S.clips.length){status.textContent='Add video clips to the timeline first.';return}if(tokens.length!==S.clips.length){status.textContent='Clip count mismatch: '+S.clips.length+' clips, but '+tokens.length+' timestamps. Nothing was changed.';return}
+  const ends=tokens.map(parseEnd);if(ends.some(x=>!Number.isFinite(x)||x<=0)){status.textContent='Invalid timestamp. Use mm:ss.s (example 00:12.3), one per clip. Nothing was changed.';return}
+  for(let i=1;i<ends.length;i++)if(!(ends[i]>ends[i-1])){status.textContent='Timestamps must increase strictly. Check timestamp '+(i+1)+'. Nothing was changed.';return}
+  let start=0;const plan=S.clips.map((clip,i)=>{const end=ends[i],target=end-start,source=clip.out-clip.in,speed=source/target;const item={clip,speed,index:i+1};start=end;return item});
+  const outOfRange=plan.filter(x=>!Number.isFinite(x.speed)||x.speed<MIN_SPEED||x.speed>MAX_SPEED);
+  if(outOfRange.length){status.textContent='Limit Out of Reach — no clips were changed.\n'+outOfRange.map(x=>'Clip '+x.index+': needs '+(Number.isFinite(x.speed)?xf(x.speed):'invalid speed')+' (supported 0.0625x–16x)').join('\n');return}
+  act(()=>{plan.forEach(x=>{x.clip.sp.mode='c';x.clip.sp.c=x.speed;x.clip.sp.n=''})});toast('Bulk Speed Match applied to '+plan.length+' clips');
+ };
+ bulk.append(ta,apply,status);b.append(bulk)}
  const cb=el('div','calc'),inp=el('input'),out=el('b');inp.type='number';inp.step='any';inp.placeholder='e.g. 12.1';inp.value=p.n||'';
  cb.append(el('span','','Number'),inp,el('span','','→'),out);b.append(cb);
  const calc=()=>{const n=parseFloat(inp.value);if(!(n>0)){out.textContent='—';return null}const r=Math.round(10/n*100)/100;if(r<MIN_SPEED||r>MAX_SPEED){out.textContent='Limit Out of Reach ('+xf(r)+')';return null}out.textContent=xf(r);return r};calc();
@@ -378,20 +392,7 @@ function vSpeed(c,b){const p=c.sp,tabs=el('div','tabs');
   rng('Ramp position',0,95,1,Math.round((p.a-c.in)/Ln*100),v=>v+'%',v=>{const w=p.b-p.a;p.a=c.in+Ln*v/100;p.b=Math.min(c.out,p.a+w)},b);
   rng('Ramp length',5,100,1,Math.round((p.b-p.a)/Ln*100),v=>v+'%',v=>{p.b=Math.min(c.out,p.a+Ln*v/100)},b)}
  b.append(el('p','mu','Speed range: 0.0625x–16x. The orange stripes show the ramp: speed eases from start → target → end.'))
- const bulk=el('div','bulk-speed');bulk.append(el('div','sep'),el('b','','Bulk Scene Speed Match'),el('p','mu','Add all video clips to the timeline first. Paste one ending timestamp per clip, in timeline order, separated by spaces or new lines. The first clip starts at 00:00.'));
- const ta=el('textarea');ta.placeholder='00:12.3 00:22.4 00:34.0 00:43.8';ta.spellcheck=false;ta.setAttribute('aria-label','Paste one end timestamp for each video clip');
- const status=el('p','bulk-status');status.setAttribute('aria-live','polite');
- const apply=el('button','b','Apply to all clips');
- const parseEnd=v=>{const z=/^(?:\d+(?:\.\d+)?|\d+:[0-5]?\d(?:\.\d+)?|\d+:[0-5]?\d:[0-5]?\d(?:\.\d+)?)$/.test(v);if(!z)return NaN;return pt(v)};
- apply.onclick=()=>{const tokens=ta.value.trim().split(/\s+/).filter(Boolean);if(!S.clips.length){status.textContent='Add video clips to the timeline first.';return}if(tokens.length!==S.clips.length){status.textContent='Clip count mismatch: '+S.clips.length+' clips, but '+tokens.length+' timestamps. Nothing was changed.';return}
-  const ends=tokens.map(parseEnd);if(ends.some(x=>!Number.isFinite(x)||x<=0)){status.textContent='Invalid timestamp. Use mm:ss.s (example 00:12.3), one per clip. Nothing was changed.';return}
-  for(let i=1;i<ends.length;i++)if(!(ends[i]>ends[i-1])){status.textContent='Timestamps must increase strictly. Check timestamp '+(i+1)+'. Nothing was changed.';return}
-  let start=0;const plan=S.clips.map((clip,i)=>{const end=ends[i],target=end-start,source=clip.out-clip.in,speed=source/target;const item={clip,speed,index:i+1};start=end;return item});
-  const outOfRange=plan.filter(x=>!Number.isFinite(x.speed)||x.speed<MIN_SPEED||x.speed>MAX_SPEED);
-  if(outOfRange.length){status.textContent='Limit Out of Reach — no clips were changed.\n'+outOfRange.map(x=>'Clip '+x.index+': needs '+(Number.isFinite(x.speed)?xf(x.speed):'invalid speed')+' (supported 0.0625x–16x)').join('\n');return}
-  act(()=>{plan.forEach(x=>{x.clip.sp.mode='c';x.clip.sp.c=x.speed;x.clip.sp.n=''})});toast('Bulk Speed Match applied to '+plan.length+' clips');
- };
- bulk.append(ta,apply,status);b.append(bulk)}
+
 function cropUI(c,b){
  vgeo(c,media[c.m]);const cr=c.cr,ct=el('div','tabs');
  [['fit','Fit (no crop)'],['fill','Fill (crop)']].forEach(([m,n])=>{const x=el('button','b'+(cr.mode===m?' on':''),n);x.onclick=()=>act(()=>{cr.mode=m});ct.append(x)});b.append(ct);
