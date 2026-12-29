@@ -285,7 +285,7 @@ function tick0(n){if(!playing)return;const dt=Math.min(.25,(n-last)/1000);last=n
  sync();draw();head();requestAnimationFrame(tick)}
 function seek(t){T=cl(t,0,TOT);sync();draw();head();scheduleDraft()}
 function head(){$('#tm').textContent=$('#ftm').textContent=ft(T)+' / '+ft(TOT);
- if(fs&&!seeking){const[a,b]=R();$('#fsk').value=b>a?Math.round(cl((T-a)/(b-a),0,1)*1000):0}
+ if(isFullscreen&&!seeking){const[a,b]=R();$('#fsk').value=b>a?Math.round(cl((T-a)/(b-a),0,1)*1000):0}
  const x=T*PPS;if(Math.abs(sc.scrollLeft-x)>=.5)sc.scrollLeft=x;lastSet=sc.scrollLeft;
  if(exporting)$('#pg').value=TOT?T/TOT:0}
 let rq=0;function refreshSoon(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;refresh()})}
