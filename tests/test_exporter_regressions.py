@@ -9,6 +9,7 @@ import unittest
 
 SOURCE = Path("Media3ExportPlugin.java").read_text(encoding="utf-8")
 STORE = Path("MediaAssetStorePlugin.java").read_text(encoding="utf-8")
+INDEX = Path("index.html").read_text(encoding="utf-8")
 
 
 class ExporterRegressionTests(unittest.TestCase):
@@ -127,6 +128,22 @@ class ExporterRegressionTests(unittest.TestCase):
 
     def test_cancel_only_affects_running_job(self):
         self.assertIn('job != null && "running".equals(job.state)', SOURCE)
+
+    def test_bulk_speed_match_ui_is_present(self):
+        self.assertIn("Bulk Scene Speed Match", INDEX)
+        self.assertIn("Apply to all clips", INDEX)
+
+    def test_bulk_speed_match_checks_timestamp_count_before_applying(self):
+        self.assertIn("tokens.length!==S.clips.length", INDEX)
+        self.assertIn("Nothing was changed.", INDEX)
+
+    def test_bulk_speed_match_rejects_unsupported_speed_without_partial_apply(self):
+        self.assertIn("const MIN_SPEED=.0625,MAX_SPEED=16;", INDEX)
+        self.assertIn("Limit Out of Reach", INDEX)
+        self.assertIn("const outOfRange=plan.filter", INDEX)
+
+    def test_bulk_speed_match_sets_constant_speed_per_clip(self):
+        self.assertIn("x.clip.sp.mode='c';x.clip.sp.c=x.speed", INDEX)
 
 
 if __name__ == "__main__":
