@@ -391,7 +391,7 @@ function vSpeed(c,b){const p=c.sp,tabs=el('div','tabs');
   if(outOfRange.length){status.textContent='Limit Out of Reach — no clips were changed.\n'+outOfRange.map(x=>'Clip '+x.index+': needs '+(Number.isFinite(x.speed)?xf(x.speed):'invalid speed')+' (supported 0.0625x–16x)').join('\n');return}
   act(()=>{plan.forEach(x=>{x.clip.sp.mode='c';x.clip.sp.c=x.speed;x.clip.sp.n=''})});toast('Bulk Speed Match applied to '+plan.length+' clips');
  };
- bulk.append(ta,apply,status);b.append(bulk)}
+ bulk.append(ta,apply,status);b.append(bulk)
  const cb=el('div','calc'),inp=el('input'),out=el('b');inp.type='number';inp.step='any';inp.placeholder='e.g. 12.1';inp.value=p.n||'';
  cb.append(el('span','','Number'),inp,el('span','','→'),out);b.append(cb);
  const calc=()=>{const n=parseFloat(inp.value);if(!(n>0)){out.textContent='—';return null}const r=Math.round(10/n*100)/100;if(r<MIN_SPEED||r>MAX_SPEED){out.textContent='Limit Out of Reach ('+xf(r)+')';return null}out.textContent=xf(r);return r};calc();
@@ -414,6 +414,7 @@ function vSpeed(c,b){const p=c.sp,tabs=el('div','tabs');
   rng('Ramp position',0,95,1,Math.round((p.a-c.in)/Ln*100),v=>v+'%',v=>{const w=p.b-p.a;p.a=c.in+Ln*v/100;p.b=Math.min(c.out,p.a+w)},b);
   rng('Ramp length',5,100,1,Math.round((p.b-p.a)/Ln*100),v=>v+'%',v=>{p.b=Math.min(c.out,p.a+Ln*v/100)},b)}
  b.append(el('p','mu','Speed range: 0.0625x–16x. The orange stripes show the ramp: speed eases from start → target → end.'))
+}
 
 function cropUI(c,b){
  vgeo(c,media[c.m]);const cr=c.cr,ct=el('div','tabs');
