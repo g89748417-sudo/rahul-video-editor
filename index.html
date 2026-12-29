@@ -171,6 +171,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const pt=s=>{s=String(s).trim().replace(',','.');if(!s)return NaN;if(!s.includes(':'))return parseFloat(s);const a=s.split(':');if(a.length>3||a.some(x=>x===''||isNaN(x)))return NaN;return a.reduce((t,x)=>t*60+parseFloat(x),0)};
 const ft=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 let pad=0,lastSet=-1,S={clips:[],mus:[[],[]],imgs:[],vol:[100,100,100]},sel=null,T=0,TOT=0,PPS=40,playing=false,exporting=false,cancelled=false,pend=false,last=0,uid=1,L=[];
+ const vis=i=>T>=i.st&&T<i.st+i.len,selImg=()=>sel&&sel.t==='i'?S.imgs.find(x=>x.id===sel.id):null;
 const media={},draftAssets=new Map(),undo=[],redo=[],memo=new Map(),cv=$('#cv'),g=cv.getContext('2d'),sc=$('#sc'),inner=$('#in');
 cv.width=1280;cv.height=720;
 /* ---------- batches (10 video clips each) ---------- */
@@ -444,7 +445,7 @@ function ipanel(c,b){
 /* ---------- move / resize popup images on the preview ---------- */
 const pts=new Map();let vdrag=null,idrag=null,pinch=null,wt;
 const curV=()=>{if(!sel||sel.t!=='v')return;const r=L.find(r=>r.c.id===sel.id);return r&&T>=r.st&&T<r.st+r.d?r:null};
-const vis=i=>T>=i.st&&T<i.st+i.len,selImg=()=>sel&&sel.t==='i'?S.imgs.find(x=>x.id===sel.id):null;
+
 const geo=i=>{const m=media[i.m],ar=m.w/m.h,frame=cv.width/cv.height,mode=i.mode||'custom';let w,h,X=i.x*cv.width,Y=i.y*cv.height;
  if(mode==='fit'){if(ar>=frame){w=cv.width;h=w/ar}else{h=cv.height;w=h*ar}X=cv.width/2;Y=cv.height/2}
  else if(mode==='fill'){if(ar>=frame){h=cv.height;w=h*ar}else{w=cv.width;h=w/ar}X=cv.width/2;Y=cv.height/2}
