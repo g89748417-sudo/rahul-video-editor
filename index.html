@@ -451,10 +451,10 @@ const geo=i=>{const m=media[i.m],ar=m.w/m.h,frame=cv.width/cv.height,mode=i.mode
  return{X,Y,w,h}};
 const dscale=()=>Math.min(cv.clientWidth/cv.width,cv.clientHeight/cv.height)||1;
 function cpos(e){const r=cv.getBoundingClientRect(),s=dscale();return{x:(e.clientX-r.left-(r.width-cv.width*s)/2)/s,y:(e.clientY-r.top-(r.height-cv.height*s)/2)/s}}
-function overlay(){if(fs)return;const i=selImg();if(!i||!vis(i))return;const q=geo(i),s=dscale();
+function overlay(){if(isFullscreen)return;const i=selImg();if(!i||!vis(i))return;const q=geo(i),s=dscale();
  g.save();g.strokeStyle='#ffb020';g.lineWidth=2/s;g.setLineDash([8/s,5/s]);g.strokeRect(q.X-q.w/2,q.Y-q.h/2,q.w,q.h);g.setLineDash([]);
  g.fillStyle='#ffb020';g.beginPath();g.arc(q.X+q.w/2,q.Y+q.h/2,11/s,0,7);g.fill();g.restore()}
-cv.addEventListener('pointerdown',e=>{if(exporting||fs)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);
+cv.addEventListener('pointerdown',e=>{if(exporting||isFullscreen)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);
  const si=selImg();
  if(pts.size===2){if(si&&vis(si)){const[a,b]=[...pts.values()];pinch={i:si,d:Math.hypot(a.x-b.x,a.y-b.y)||1,w:si.w};idrag=null;hist();pend=true}return}
  const p=cpos(e),s=dscale();let hit=null,mode='move';
@@ -479,7 +479,7 @@ const pUp=e=>{pts.delete(e.pointerId);
  if(!pts.size&&vdrag){const m=vdrag.moved;vdrag=null;if(m){pend=false;refresh();panel()}}
  if(!pts.size&&idrag){const m=idrag.moved;idrag=null;if(m){pend=false;refresh();panel()}}};
 cv.addEventListener('pointerup',pUp);cv.addEventListener('pointercancel',pUp);
-cv.addEventListener('wheel',e=>{const si=selImg();if(!si||!vis(si)||exporting||fs)return;e.preventDefault();begin();
+cv.addEventListener('wheel',e=>{const si=selImg();if(!si||!vis(si)||exporting||isFullscreen)return;e.preventDefault();begin();
  si.w=cl(si.w*Math.exp(-e.deltaY*.0015),.05,1);clearTimeout(wt);wt=setTimeout(()=>{pend=false;panel()},400);draw()},{passive:false});
 /* ---------- buttons ---------- */
 function pick(inp,fn){inp.onchange=()=>{const f=[...inp.files];inp.value='';fn(f)}}
@@ -728,24 +728,24 @@ function finishExport(){tEnd=performance.now();exporting=false;if(ac)spk.gain.va
 $('#save').onclick=exportVideo;
 $('#ec').onclick=()=>{if(nativeJobId){const id0=nativeJobId;const E=nplug('Media3Export');if(E)pcall(E,'cancel',{id:id0}).catch(()=>{});$('#et').textContent='Cancelling native export…';return}if(saving){gsAbort=true;return}if(exporting){cancelled=true;finishExport()}$('#exp').hidden=true};
 /* ---------- fullscreen preview ---------- */
-let fs=false,seeking=false,hideT;
+let isFullscreen=false,seeking=false,hideT;
 function showCtl(){const c=$('#fsc');c.classList.remove('hide');clearTimeout(hideT);if(playing&&!seeking)hideT=setTimeout(()=>c.classList.add('hide'),3000)}
-function fitFs(){document.body.classList.toggle('rot',fs&&innerHeight>innerWidth)}
-async function enterFs(){if(exporting)return;fs=true;document.body.classList.add('fs');fitFs();showCtl();
+function fitFs(){document.body.classList.toggle('rot',isFullscreen&&innerHeight>innerWidth)}
+async function enterFs(){if(exporting)return;isFullscreen=true;document.body.classList.add('fs');fitFs();showCtl();
  try{const d=document.documentElement;if(d.requestFullscreen&&!document.fullscreenElement)await d.requestFullscreen({navigationUI:'hide'})}catch(e){}
  try{await screen.orientation.lock('landscape')}catch(e){}
  fitFs();draw()}
-function exitFs(){if(!fs)return;fs=false;document.body.classList.remove('fs','rot');clearTimeout(hideT);
+function exitFs(){if(!isFullscreen)return;isFullscreen=false;document.body.classList.remove('fs','rot');clearTimeout(hideT);
  try{screen.orientation.unlock()}catch(e){}
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});draw()}
 $('#fs').onclick=enterFs;$('#fx').onclick=exitFs;
 $('#fpp').onclick=()=>{play();showCtl()};
-$('#stage').addEventListener('click',e=>{if(!fs||e.target.closest('#fsc'))return;const c=$('#fsc');c.classList.contains('hide')?showCtl():(playing?c.classList.add('hide'):showCtl())});
+$('#stage').addEventListener('click',e=>{if(!isFullscreen||e.target.closest('#fsc'))return;const c=$('#fsc');c.classList.contains('hide')?showCtl():(playing?c.classList.add('hide'):showCtl())});
 const sk=$('#fsk');
 sk.addEventListener('input',()=>{seeking=true;{const[a,b]=R();seek(a+sk.value/1000*(b-a))};showCtl()});
 sk.addEventListener('change',()=>{seeking=false;showCtl()});
 addEventListener('resize',fitFs);addEventListener('orientationchange',()=>setTimeout(fitFs,100));
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fs)exitFs()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&isFullscreen)exitFs()});
 addEventListener('keydown',e=>{if(e.key==='Escape')exitFs()});
 /* ---------- safety nets ---------- */
 addEventListener('error',e=>{console.error(e.error||e.message)});
@@ -949,7 +949,7 @@ function onBack(){
  if(exporting||saving){toast('Export in progress…');return}
  if(!$('#exp').hidden){$('#exp').hidden=true;return}
  if(!$('#busy').hidden)return;
- if(fs){exitFs();return}
+ if(isFullscreen){exitFs();return}
  if(!$('#draftBox').hidden){$('#draftBox').hidden=true;return}
  if(tool){tool=null;panel();return}
  if(sel){sel=null;marks();panel();return}
