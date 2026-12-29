@@ -129,6 +129,7 @@ body.fs #fsc.hide{opacity:0;pointer-events:none}
 <input type="file" id="fv" accept="video/*" multiple hidden><input type="file" id="fr" accept="video/*" hidden><input type="file" id="f0" accept="audio/*" multiple hidden>
 <input type="file" id="f1" accept="audio/*" multiple hidden><input type="file" id="fi" accept="image/*" multiple hidden>
 <script>
+ let isFullscreen=false,seeking=false,hideT;
 /* TEMPORARY STARTUP DIAGNOSTICS: display JavaScript failures on-device */
 (function(){
   function show(kind, message, source, line, column){
@@ -728,7 +729,7 @@ function finishExport(){tEnd=performance.now();exporting=false;if(ac)spk.gain.va
 $('#save').onclick=exportVideo;
 $('#ec').onclick=()=>{if(nativeJobId){const id0=nativeJobId;const E=nplug('Media3Export');if(E)pcall(E,'cancel',{id:id0}).catch(()=>{});$('#et').textContent='Cancelling native export…';return}if(saving){gsAbort=true;return}if(exporting){cancelled=true;finishExport()}$('#exp').hidden=true};
 /* ---------- fullscreen preview ---------- */
-let isFullscreen=false,seeking=false,hideT;
+
 function showCtl(){const c=$('#fsc');c.classList.remove('hide');clearTimeout(hideT);if(playing&&!seeking)hideT=setTimeout(()=>c.classList.add('hide'),3000)}
 function fitFs(){document.body.classList.toggle('rot',isFullscreen&&innerHeight>innerWidth)}
 async function enterFs(){if(exporting)return;isFullscreen=true;document.body.classList.add('fs');fitFs();showCtl();
